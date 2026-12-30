@@ -888,6 +888,7 @@ class CombatLabApp(tk.Tk):
             rows,
             day_routes,
             day_stages,
+            cfg["stages"],
             last_events,
             elapsed,
             err,
@@ -903,7 +904,7 @@ class CombatLabApp(tk.Tk):
         self.progress.configure(value=done)
         self.lbl_status.configure(text=f"Running day {done}/{total} · {elapsed:.1f}s elapsed")
 
-    def _on_done(self, tab_idx: int, rows, day_routes, day_stages, last_events, elapsed: float, err, cancelled: bool) -> None:
+    def _on_done(self, tab_idx: int, rows, day_routes, day_stages, stages_meta, last_events, elapsed: float, err, cancelled: bool) -> None:
         self._last_events = last_events
         self.btn_run.configure(state=tk.NORMAL)
         self.btn_stop.configure(state=tk.DISABLED)
@@ -919,7 +920,7 @@ class CombatLabApp(tk.Tk):
             if day_routes:
                 self.btn_export_day_routes.configure(state=tk.NORMAL)
                 self.btn_export_day_stages.configure(state=tk.NORMAL)
-                self._update_day_summary(day_routes, day_stages)
+                self._update_day_summary(day_routes, day_stages, stages_meta)
             count = len(day_routes)
         else:
             self._rows = rows
@@ -966,7 +967,9 @@ class CombatLabApp(tk.Tk):
         self._kpis["ep"].configure(text=f"{ep}/{budget}" if budget is not None else str(ep))
         self.lbl_summary_note.configure(text=f"Ruleset: {rows[0].get('ruleset', '—')} · {n} run(s)")
 
-    def _update_day_summary(self, routes: list[dict], stages: list[dict]) -> None:
+    def _update_day_summary(self, routes: list[dict], stages: list[dict], stages_meta: list[DayStage] | None = None) -> None:
+        meta_list = stages_meta if stages_meta is not None else self._stages
+        stage_count = len(meta_list) if meta_list else self._day_stage_count
         n = len(routes)
         cleared_all = sum(r["completed_all"] for r in routes)
         avg_cleared = sum(r["stages_cleared"] for r in routes) / n
@@ -976,7 +979,7 @@ class CombatLabApp(tk.Tk):
         tot_rds = sum(r["total_rounds"] for r in routes) / n
 
         self._day_kpis["cleared"].configure(text=f"{cleared_all / n * 100:.1f}%")
-        self._day_kpis["stages"].configure(text=f"{avg_cleared:.2f} / {self._day_stage_count}")
+        self._day_kpis["stages"].configure(text=f"{avg_cleared:.2f} / {stage_count}")
         self._day_kpis["down"].configure(text=f"{downs / n * 100:.1f}%")
         self._day_kpis["death"].configure(text=f"{deaths / n * 100:.1f}%")
         self._day_kpis["hp"].configure(text=f"{final_hp:.1f}%")
@@ -990,8 +993,8 @@ class CombatLabApp(tk.Tk):
         for item in self.day_tree.get_children():
             self.day_tree.delete(item)
 
-        for s_idx in range(1, self._day_stage_count + 1):
-            st_meta = self._stages[s_idx - 1]
+        for s_idx in range(1, stage_count + 1):
+            st_meta = meta_list[s_idx - 1]
             cleared = downs_s = deaths_s = 0
             hp_sum = fp_sum = ec_sum = bacta_sum = hd_sum = ep_sum = rds_sum = 0.0
             ep_cnt = rds_cnt = 0

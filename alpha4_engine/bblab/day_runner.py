@@ -212,8 +212,12 @@ def run_day_route(
         last_eng = eng
         res_snap = _snapshot_resources(pcs)
         hp_max = row["hp_max"]
+        stage_seed = row["seed"]
         stage_row = {
+            **row,
+            **res_snap,
             "seed": seed,
+            "stage_seed": stage_seed,
             "stage": idx + 1,
             "source": stage.source,
             "faction_or_roster": stage.faction if stage.source == "generated" else stage.roster,
@@ -225,8 +229,6 @@ def run_day_route(
             "roster_summary": roster_summary,
             "notes": "; ".join(gen_notes),
             "hp_pct": (row["hp_remaining"] / hp_max * 100.0) if hp_max else 0.0,
-            **row,
-            **res_snap,
         }
         stage_rows.append(stage_row)
         if row["outcome"] != "success":

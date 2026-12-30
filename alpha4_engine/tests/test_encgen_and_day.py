@@ -86,6 +86,10 @@ class TestDayRunner(unittest.TestCase):
         self.assertEqual(summary["stages_configured"], 3)
         self.assertIn(summary["final_outcome"], ("success", "failure", "timeout"))
         self.assertIsNotNone(eng)
+        # Ensure every stage preserves the route seed (not overwritten by stage_seed).
+        for idx, sr in enumerate(srows):
+            self.assertEqual(sr["seed"], 42)
+            self.assertEqual(sr["stage_seed"], 42 + 1009 * idx)
         if len(srows) >= 2:
             self.assertEqual(srows[1]["rest_before"], "short")
         if len(srows) >= 3:
