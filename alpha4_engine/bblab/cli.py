@@ -16,8 +16,8 @@ def main():
     args=p.parse_args();rows=[]
     for seed in range(args.seed,args.seed+args.trials):
         row,e=scenario(args.party,args.roster,args.map,args.surprise,args.level,seed,args.mode,args.objective,bool(args.trace),args.profile,args.approach);rows.append(row)
-    with open(args.out,'w',newline='') as f:
+    with open(args.out,'w',newline='',encoding='utf-8') as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
-    if args.trace:Path(args.trace).write_text(json.dumps([asdict(x) for x in e.events],indent=2))
+    if args.trace:Path(args.trace).write_text(json.dumps([asdict(x) for x in e.events],indent=2),encoding='utf-8')
     print(json.dumps({'trials':len(rows),'successes':sum(r['outcome']=='success' for r in rows),'output':args.out,'warning':'Partial implementations; diagnostic only.'},indent=2))
 if __name__=='__main__':main()

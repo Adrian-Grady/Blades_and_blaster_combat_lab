@@ -12,7 +12,7 @@ from .class_actions import FORCE
 MILESTONES=(1,3,5,8,12,16,18)
 PARENT={s['name']:c for c in CLASSES['classes'] for s in c['subclasses']}
 TALENTS={s['name']:s for s in CLASSES['talentTrees']}
-BLOCKS={b.splitlines()[0].split(' — ')[1]:b for b in re.split(r'^## ',(DATA/'pregens.md').read_text(),flags=re.M)[2:] if ' — ' in b.splitlines()[0]}
+BLOCKS={b.splitlines()[0].split(' — ')[1]:b for b in re.split(r'^## ',(DATA/'pregens.md').read_text(encoding='utf-8'),flags=re.M)[2:] if ' — ' in b.splitlines()[0]}
 
 def profile(sub,uid,pos,level,approach='generalist'):
     if sub not in PREGENS or level not in range(1,19) or approach not in ('generalist','combat','utility'):raise IllegalAction('unknown profile')

@@ -11,7 +11,7 @@ from dataclasses import replace,asdict
 
 PARTIES={'mixed':('Guardian','Commando','Operative','Sage'),'mobile':('Sentinel','Marauder','Sniper','Powertech'),'defensive':('Vanguard','Juggernaut','Guardian','Mercenary'),'alternate':('Shadow','Gunslinger','Scoundrel','Sorcerer'),'companion':('Alchemist','Powertech','Sage','Vanguard')}
 ROSTERS={'clones':[('Clone Trooper',None)]*5,'droids':[('B1 Battle Droid',None)]*7+[('B2 Super Battle Droid',None)]*2,'imperials':[('Stormtrooper',None)]*5,'rebels':[('Rebel Ambusher',None)]*2+[('Rebel Marksman',None),('Rebel Grenadier',None)],'specforce':[('Rebel SpecForce Operative',s) for s in ('Infiltrator','Sniper','Demolitionist','Commander')], 'commando':[('Clone Commando',None)]*4,'walker':[('AT-ST',None),('Stormtrooper',None)],'artillery':[('AT-DT',None),('Stormtrooper',None)],'beasts':[('Womp Rat',None)]*3+[('Gorger',None)]*2+[('Nydak',None)],'criminals':[('Gangster',None)]*3+[('Tagger',None),('Smasher',None)],'security':[('Security Guard',None)]*3+[('Patrol Droid',None),('Riot Officer',None)]}
-LEVELS=json.loads((DATA/'builds.json').read_text())
+LEVELS=json.loads((DATA/'builds.json').read_text(encoding='utf-8'))
 EP={e['name']:e.get('encounterPoints',0) or 0 for e in ENEMIES}
 BY_ID={e['id']:e['name'] for e in ENEMIES}
 
@@ -75,7 +75,7 @@ def level_proxy(sub,uid,pos,level):
     return a
 
 def legacy_roster(faction,level):
-    with (DATA/'level_rosters.csv').open() as f:
+    with (DATA/'level_rosters.csv').open(encoding='utf-8') as f:
         faction={'rebels':'rebel','imperials':'imperial'}.get(faction,faction);row=next(r for r in csv.DictReader(f) if r['scene']==f'{faction}_{level}')
     out=[]
     for count,name,id in re.findall(r'(\d+) x ([^(]+) \(([^)]+)\)',row['roster']):

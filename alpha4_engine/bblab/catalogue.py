@@ -59,7 +59,7 @@ def enemy(key,uid,pos,specialization=None):
     return a
 
 def parse_pregens():
-    text=(DATA/'pregens.md').read_text();out={}
+    text=(DATA/'pregens.md').read_text(encoding='utf-8');out={}
     for block in re.split(r'^## ',text,flags=re.M)[2:]:
         header=block.splitlines()[0]
         if ' — ' not in header:continue
