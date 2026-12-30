@@ -1,0 +1,155 @@
+[
+  {
+    "round": 1,
+    "actor": "b",
+    "kind": "turn_start",
+    "data": {
+      "turn": 1
+    }
+  },
+  {
+    "round": 1,
+    "actor": "b",
+    "kind": "spend",
+    "data": {
+      "timing": "action"
+    }
+  },
+  {
+    "round": 1,
+    "actor": "b",
+    "kind": "spend",
+    "data": {
+      "timing": "attack"
+    }
+  },
+  {
+    "round": 1,
+    "actor": "b",
+    "kind": "attack",
+    "data": {
+      "target": "p",
+      "weapon": "Blaster Rifle",
+      "natural": 2,
+      "total": 6,
+      "cover": 0,
+      "hit": false,
+      "critical": false,
+      "position": [
+        5,
+        15,
+        0
+      ]
+    }
+  },
+  {
+    "round": 1,
+    "actor": "b",
+    "kind": "turn_end",
+    "data": {}
+  },
+  {
+    "round": 1,
+    "actor": "p",
+    "kind": "turn_start",
+    "data": {
+      "turn": 1
+    }
+  },
+  {
+    "round": 1,
+    "actor": "p",
+    "kind": "spend",
+    "data": {
+      "timing": "action"
+    }
+  },
+  {
+    "round": 1,
+    "actor": "p",
+    "kind": "spend",
+    "data": {
+      "timing": "attack"
+    }
+  },
+  {
+    "round": 1,
+    "actor": "p",
+    "kind": "attack",
+    "data": {
+      "target": "b",
+      "weapon": "Blaster Rifle",
+      "natural": 16,
+      "total": 23,
+      "cover": 0,
+      "hit": true,
+      "critical": false,
+      "position": [
+        45,
+        15,
+        0
+      ]
+    }
+  },
+  {
+    "round": 1,
+    "actor": "b",
+    "kind": "damage",
+    "data": {
+      "source": "p",
+      "amount": 12,
+      "hp_loss": 12,
+      "damage_kind": "direct"
+    }
+  },
+  {
+    "round": 1,
+    "actor": "p",
+    "kind": "spend",
+    "data": {
+      "timing": "attack"
+    }
+  },
+  {
+    "round": 1,
+    "actor": "p",
+    "kind": "attack",
+    "data": {
+      "target": "b",
+      "weapon": "Blaster Rifle",
+      "natural": 17,
+      "total": 24,
+      "cover": 0,
+      "hit": true,
+      "critical": false,
+      "position": [
+        45,
+        15,
+        0
+      ]
+    }
+  },
+  {
+    "round": 1,
+    "actor": "b",
+    "kind": "damage",
+    "data": {
+      "source": "p",
+      "amount": 10,
+      "hp_loss": 10,
+      "damage_kind": "direct"
+    }
+  },
+  {
+    "round": 1,
+    "actor": "b",
+    "kind": "downed",
+    "data": {}
+  },
+  {
+    "round": 1,
+    "actor": "p",
+    "kind": "turn_end",
+    "data": {}
+  }
+]

@@ -1,0 +1,29 @@
+level,stage,faction,target,ep,roster
+1,1,republic,20,20,Clone Trooper x1
+1,2,droids,20,16,B1 Battle Droid x2
+1,3,imperial,20,20,Stormtrooper x1
+1,4,republic,20,20,Clone Trooper x1
+3,1,republic,60,60,Clone Sergeant x1; Clone Shieldbearer x1
+3,2,droids,60,55,T-1 Tactical Droid x1; B2 Super Battle Droid x1; B1 Battle Droid x1
+3,3,imperial,60,60,AT-RT x1; Stormtrooper Sergeant x1
+3,4,republic,60,60,Clone Sergeant x1; Clone Shieldbearer x1
+5,1,republic,100,100,Clone Trooper x1; Clone Sergeant x1; Clone Heavy Gunner x1; Clone Combat Engineer x1
+5,2,droids,100,95,T-1 Tactical Droid x1; Dwarf Spider Droid x1; B2 Super Battle Droid x1; B1 Battle Droid x1
+5,3,imperial,100,100,AT-RT x1; Stormtrooper Sergeant x1; Stormtrooper x2
+5,4,republic,100,100,Clone Trooper x1; Clone Sergeant x1; Clone Heavy Gunner x1; Clone Combat Engineer x1
+8,1,republic,130,115,ARC Trooper x1; Clone Shieldbearer x1; Clone Trooper x1
+8,2,droids,130,128,T-1 Tactical Droid x1; Dwarf Spider Droid x1; Droideka x1; B1 Battle Droid x1
+8,3,imperial,130,130,AT-ST x1; Stormtrooper Sergeant x1; Stormtrooper x1
+8,4,republic,130,115,ARC Trooper x1; Clone Shieldbearer x1; Clone Trooper x1
+12,1,republic,198,180,ARC Trooper x1; Clone Sergeant x1; Clone Shieldbearer x1; Clone Heavy Gunner x2
+12,2,droids,198,192,Dwarf Spider Droid x1; Droideka x1; BX Commando Droid x1; B2 Super Battle Droid x2; B1 Battle Droid x1
+12,3,imperial,198,195,AT-ST x1; TX-225 Occupier x1; Heavy Stormtrooper x1; Stormtrooper x1
+12,4,republic,198,180,ARC Trooper x1; Clone Sergeant x1; Clone Shieldbearer x1; Clone Heavy Gunner x2
+16,1,republic,298,295,ARC Trooper x3; Clone Shieldbearer x1; Clone Heavy Gunner x2; Clone Trooper x1
+16,2,droids,298,298,T-1 Tactical Droid x1; Dwarf Spider Droid x2; Droideka x2; BX Commando Droid x1; B2 Super Battle Droid x1; B1 Battle Droid x2
+16,3,imperial,298,295,AT-ST x1; TX-225 Occupier x1; Death Trooper x1; Heavy Stormtrooper x1; AT-RT x1; Stormtrooper x1
+16,4,republic,298,295,ARC Trooper x3; Clone Shieldbearer x1; Clone Heavy Gunner x2; Clone Trooper x1
+18,1,republic,360,360,ARC Trooper x4; Clone Sergeant x1; Clone Shieldbearer x1; Clone Heavy Gunner x2
+18,2,droids,360,357,T-1 Tactical Droid x1; Dwarf Spider Droid x2; Droideka x2; BX Commando Droid x2; B2 Super Battle Droid x2; B1 Battle Droid x1
+18,3,imperial,360,360,AT-ST x1; TX-225 Occupier x1; Death Trooper x1; AT-DP x1; AT-RT x1; Stormtrooper Sergeant x1; Stormtrooper x2
+18,4,republic,360,360,ARC Trooper x4; Clone Sergeant x1; Clone Shieldbearer x1; Clone Heavy Gunner x2

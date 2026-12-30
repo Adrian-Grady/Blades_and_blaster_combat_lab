@@ -1,0 +1,135 @@
+subclass,tier,id,coverage,source
+Sentinel,1,sentinel-t1-a,partial / needs audit,Gain 10ft of movement.
+Sentinel,1,sentinel-t1-b,partial / needs audit,"After you hit with a Lightsaber attack, the target cannot take Reactions until the start of your next turn."
+Sentinel,2,sentinel-t2-a,partial / needs audit,You may Disengage and Dash simultaneously as a Bonus Action.
+Sentinel,2,sentinel-t2-b,partial / needs audit,"If you move at least 30ft during your turn, gain +2 to Dexterity saving throws until the start of your next turn."
+Sentinel,3,sentinel-t3-a,partial / needs audit,"After landing a Lightsaber attack, gain 5ft of movement."
+Sentinel,3,sentinel-t3-b,partial / needs audit,"After making two Lightsaber attacks during the same turn, gain +2 to Dexterity saving throws until the start of your next turn."
+Sentinel,4,sentinel-t4-a,manifest only / not verified,"Learn Force Leap if you do not already know it. It costs 0 Force Points, uses a Free Action, and may be used once per turn."
+Sentinel,4,sentinel-t4-b,partial / needs audit,"Gain +1 AC for every 20ft you move during your turn, lasting until the start of your next turn."
+Guardian,1,guardian-t1-a,partial / needs audit,"If you do not move during your turn, gain Defensive Ward for free until the start of your next turn."
+Guardian,1,guardian-t1-b,partial / needs audit,"After you deflect a blaster attack, make a DC 14 Wisdom check. On a success, allies within 15ft gain +2 to attack rolls until the start of your next turn. This effect does not stack with itself."
+Guardian,2,guardian-t2-a,manifest only / not verified,"When Perfect Riposte triggers, you may use Saber Throw in place of its normal Lightsaber attack. This uses the same Reaction."
+Guardian,2,guardian-t2-b,partial / needs audit,"After you hit a target with a Lightsaber attack, it has Disadvantage on attacks against creatures other than you until the start of your next turn."
+Guardian,3,guardian-t3-a,manifest only / not verified,Perfect Riposte no longer requires a Reaction. You may use it up to twice between the start of your turn and the start of your next turn.
+Guardian,3,guardian-t3-b,partial / needs audit,"After you use a Force Ability, allies within 15ft gain +2 to the saving throw DCs of their abilities until the start of your next turn."
+Guardian,4,guardian-t4-a,manifest only / not verified,"You may use your normal deflection and reflection rules against Gadget attacks and other targeted ability attacks that make attack rolls, in addition to blaster attacks."
+Guardian,4,guardian-t4-b,partial / needs audit,Learn Battle Meditation if you do not already know it. You may use it as a Bonus Action.
+Sage,1,sage-t1-a,partial / needs audit,"While Centered and in combat, gain 1 additional Force Point at the start of each of your turns."
+Sage,1,sage-t1-b,manifest only / not verified,"The first time each turn you move out of Centered, retain the bonuses and penalties of your previous Balance tier until the start of your next turn."
+Sage,2,sage-t2-a,manifest only / not verified,"While Centered, when you roll damage, you may reroll the damage dice and use either result."
+Sage,2,sage-t2-b,partial / needs audit,"At 56–70 Balance, the additional Force Ability damage becomes 1d8 instead of 1d6. At 30–44 Balance, the additional Lightsaber damage becomes 1d6 instead of 1d4."
+Sage,3,sage-t3-a,partial / needs audit,"While Centered, gain +2 AC."
+Sage,3,sage-t3-b,manifest only / not verified,"While above 70 Balance, double the range of your Force Abilities. While below 30 Balance, increase your melee range by 5ft."
+Sage,4,sage-t4-a,partial / needs audit,Force Abilities that normally require an Action may instead be used as a Bonus Action.
+Sage,4,sage-t4-b,manifest only / not verified,Double all bonuses granted by non-Centered Balance states.
+Shadow,1,shadow-t1-a,manifest only / not verified,"While Focus is greater than or equal to Impulse, gain Advantage on Stealth checks and leave no physical traces of your passage."
+Shadow,1,shadow-t1-b,partial / needs audit,"While Impulse is greater than Focus, gain +2 to Lightsaber attack rolls."
+Shadow,2,shadow-t2-a,manifest only / not verified,"While Focus is greater than or equal to Impulse, you may sense whether a creature within 30ft is suspicious of you or concealing hostile intentions."
+Shadow,2,shadow-t2-b,manifest only / not verified,"While Impulse is greater than Focus, gain Advantage on Intimidation checks."
+Shadow,3,shadow-t3-a,manifest only / not verified,"While Focus is greater than or equal to Impulse, creatures cannot detect your presence through the Force unless they succeed on a Wisdom saving throw against your Force Ability DC."
+Shadow,3,shadow-t3-b,manifest only / not verified,"While Impulse is greater than Focus, Driven Strike uses 1d12 and Forceful Breach uses 1d10."
+Shadow,4,shadow-t4-a,manifest only / not verified,"While Focus is greater than or equal to Impulse, Cloak of Shadows costs 1 Focus and may be used as a Bonus Action."
+Shadow,4,shadow-t4-b,manifest only / not verified,"While Impulse is greater than Focus, up to two Impulse Abilities may modify the same attack."
+Commando,1,commando-t1-a,partial / needs audit,The first Energy Cell ability you use each turn costs 1 fewer Energy Cell (minimum 1). This does not apply to Overcharges.
+Commando,1,commando-t1-b,manifest only / not verified,Overcharged shots ignore Half Cover and treat Three-Quarters Cover as Half Cover.
+Commando,2,commando-t2-a,partial / needs audit,"When you score a Critical Hit with an attack, regain 1 Energy Cell."
+Commando,2,commando-t2-b,manifest only / not verified,Overcharged shots ignore all Resistances.
+Commando,3,commando-t3-a,partial / needs audit,The first Overcharged shot you use each turn costs 2 fewer Energy Cells (minimum 2).
+Commando,3,commando-t3-b,manifest only / not verified,Each Overcharged shot you use grants +2 damage to all targets of your future Overcharged shots until the end of your next turn. This stacks up to five times. Using another Overcharged shot before the duration ends refreshes the duration of all stacks.
+Commando,4,commando-t4-a,partial / needs audit,"Once per turn, when you hit with an attack that does not spend Energy Cells, regain 1 Energy Cell."
+Commando,4,commando-t4-b,manifest only / not verified,Each target hit by an Overcharged shot takes an additional 1d8 damage.
+Vanguard,1,vanguard-t1-a,partial / needs audit,"While you have any Shields, gain +2 AC."
+Vanguard,1,vanguard-t1-b,partial / needs audit,"When you damage or target an enemy with an Energy Cell ability, reduce its movement speed by 10ft until the start of your next turn."
+Vanguard,2,vanguard-t2-a,partial / needs audit,"When enemy damage reduces your Shields to 0, halve any overflow damage and halve all further incoming damage until the start of your next turn."
+Vanguard,2,vanguard-t2-b,partial / needs audit,"Whenever you hit a target, you may push it 5ft if it is no more than two size categories larger than you."
+Vanguard,3,vanguard-t3-a,manifest only / not verified,"While you have any Shields, allies within 10ft gain Half Cover. While Shield Pulse is active, they instead gain Three-Quarters Cover."
+Vanguard,3,vanguard-t3-b,manifest only / not verified,"When an enemy attacks you, it must make a Constitution saving throw. On a failure, its movement speed is halved until the start of its next turn."
+Vanguard,4,vanguard-t4-a,partial / needs audit,"While you have any Shields, gain Resistance to all damage."
+Vanguard,4,vanguard-t4-b,manifest only / not verified,You may make ranged Opportunity Attacks when an enemy crosses from within 10ft of you to beyond 10ft of you.
+Gunslinger,1,gunslinger-t1-a,partial / needs audit,"When you hit with a Reaction attack, the target cannot take Reactions or Bonus Actions for the rest of its turn."
+Gunslinger,1,gunslinger-t1-b,partial / needs audit,"Against a target that has not yet acted this round, your weapon attacks deal an additional 1d6 damage. This does not apply to Reaction attacks."
+Gunslinger,2,gunslinger-t2-a,manifest only / not verified,"After making a Reaction attack, you may move 5ft without provoking Opportunity Attacks."
+Gunslinger,2,gunslinger-t2-b,partial / needs audit,"After your first attack against a target during a turn, each additional attack against that target deals +2 damage."
+Gunslinger,3,gunslinger-t3-a,manifest only / not verified,Gain one additional Reaction each round.
+Gunslinger,3,gunslinger-t3-b,partial / needs audit,Your first hit each round deals an additional 1d8 damage.
+Gunslinger,4,gunslinger-t4-a,partial / needs audit,Gain +2 to all attack and damage rolls made as part of a Reaction.
+Gunslinger,4,gunslinger-t4-b,partial / needs audit,"After your first attack against a target during a turn, each additional attack against that target gains +2 to the attack roll."
+Scoundrel,1,scoundrel-t1-a,manifest only / not verified,"You may remove all splash radius from a Present, making it affect only one target. If you do, add one additional damage die of the same size as the Present's normal damage die."
+Scoundrel,1,scoundrel-t1-b,manifest only / not verified,Targets damaged by your Presents lose 10ft of movement speed until the start of your next turn.
+Scoundrel,2,scoundrel-t2-a,manifest only / not verified,"If a Present detonation damages only one target, that target has Disadvantage on all saving throws until the start of your next turn."
+Scoundrel,2,scoundrel-t2-b,manifest only / not verified,Targets hit by your Presents suffer −2 to their next attack roll.
+Scoundrel,3,scoundrel-t3-a,manifest only / not verified,"If a Present damages only one target, you may push that target 10ft."
+Scoundrel,3,scoundrel-t3-b,manifest only / not verified,"After detonating a Present, your threat range for imposing Disadvantage on ranged attackers increases to 15ft until the start of your next turn."
+Scoundrel,4,scoundrel-t4-a,manifest only / not verified,"If you detonate a Present that affects only one target during your turn, gain Advantage on attack rolls against that target until the start of your next turn. When rolling damage against that target, you may reroll the damage roll and use either result."
+Scoundrel,4,scoundrel-t4-b,manifest only / not verified,"When you detonate a Present, you may also create a 10ft-radius smoke cloud that lasts for two turns."
+Operative,1,operative-t1-a,manifest only / not verified,"Whenever you complete a Short Rest, restore one expended use of one equipped Gadget that normally has multiple discrete uses. This cannot restore consumed Gadgets or increase a Gadget’s uses beyond its normal maximum."
+Operative,1,operative-t1-b,manifest only / not verified,"Increase your Gadget Inventory by an amount equal to your Proficiency Bonus, without increasing your Gadget Slots. As an Action, you may exchange an equipped Gadget for an unequipped Gadget in your inventory, provided you do not exceed your Gadget Slots. Exchanging Gadgets does not restore their uses."
+Operative,2,operative-t2-a,partial / needs audit,Increase all Gadget damage dice by one step.
+Operative,2,operative-t2-b,manifest only / not verified,"You may Hide as a Bonus Action. If you are behind Three-Quarters Cover or Full Cover, gain Advantage on the check."
+Operative,3,operative-t3-a,manifest only / not verified,"Once per turn, when a creature takes damage from one of your Gadgets, you may force it to make a Constitution saving throw. On a failure, you and your allies gain Advantage on attacks against that creature until the start of your next turn."
+Operative,3,operative-t3-b,manifest only / not verified,"You may use Intelligence instead of Charisma for Deception checks.
+
+When you have established a cover identity supported by fabricated credentials, intercepted information, recorded voices, or other evidence, gain Advantage on Deception checks made to maintain that identity."
+Operative,4,operative-t4-a,manifest only / not verified,Gain one additional Bonus Action on each of your turns. This Bonus Action may only be used to activate a Gadget. You remain limited to one Gadget Sequence per turn.
+Operative,4,operative-t4-b,manifest only / not verified,"Once per Short Rest, when you are detected while Hidden, you may use your Reaction to activate one equipped, non-damaging Gadget that normally requires an Action or Bonus Action.
+
+You may then move up to half your movement speed without provoking Opportunity Attacks and attempt to Hide, provided you meet the normal requirements for doing so.
+
+The Gadget expends its normal uses."
+Sniper,1,sniper-t1-a,partial / needs audit,"Gain Targeting Visor without requiring a Gadget Slot, along with one additional memory chip. Additional memory chips still require Gadget Slots. You may grant the benefits of Targeting Visor to up to two allies within 200ft."
+Sniper,1,sniper-t1-b,partial / needs audit,"While Steady Aim is active, your attacks ignore Half Cover."
+Sniper,2,sniper-t2-a,manifest only / not verified,You always know the location of targets studied by Targeting Visor while they remain within 900ft. This lasts for 10 minutes.
+Sniper,2,sniper-t2-b,partial / needs audit,"When you hit a target, reduce its movement speed by 10ft until the start of your next turn."
+Sniper,3,sniper-t3-a,manifest only / not verified,"As an Action, grant Advantage to all allies within 50ft against targets marked by Targeting Visor for one turn."
+Sniper,3,sniper-t3-b,partial / needs audit,Gain Advantage on attack rolls against targets with reduced movement speed.
+Sniper,4,sniper-t4-a,manifest only / not verified,"Targeting Visor also reveals the target's abilities, current HP, armor, weapons, and ability scores. Double all combat bonuses granted by Targeting Visor."
+Sniper,4,sniper-t4-b,partial / needs audit,"Double the attack-roll bonus granted by Steady Aim. While Steady Aim is active, your attacks may pass through up to 5ft of solid material."
+Powertech,1,powertech-t1-a,partial / needs audit,Your Companion Droid gains +2 AC.
+Powertech,1,powertech-t1-b,partial / needs audit,"After you personally use a Gadget, reduce the next instance of damage you take before the start of your next turn by your Proficiency Bonus. Gadgets used by your Companion Droid do not trigger this effect."
+Powertech,2,powertech-t2-a,manifest only / not verified,"Your Companion Droid gains the Help Action, which it may use on its turn to grant Advantage on an ally's next attack roll or ability check."
+Powertech,2,powertech-t2-b,manifest only / not verified,"Gain +2 to attack and damage rolls against enemies currently affected by a Gadget. An enemy qualifies if it is currently suffering an ongoing harmful effect from a Gadget used by you or one of your Companion Droids, such as a condition, ongoing damage, penalties to rolls or statistics, or restrictions on movement or actions. Damage already resolved, tracking, surveillance, and other purely informational effects do not qualify."
+Powertech,3,powertech-t3-a,manifest only / not verified,"If your Companion Droid is carrying a weapon, it may use its Reaction to fire at an incoming projectile within the weapon's range. Treat the projectile as AC 12. On a hit, the projectile is destroyed and its attack is negated."
+Powertech,3,powertech-t3-b,partial / needs audit,Enemies have Disadvantage on saving throws against your Gadgets.
+Powertech,4,powertech-t4-a,manifest only / not verified,Your Companion Droid rolls its own Initiative and may act on its turn without requiring your Bonus Action to command it.
+Powertech,4,powertech-t4-b,manifest only / not verified,"The first time each turn you hit an enemy affected by a Gadget, the attack is a Critical Hit. An enemy qualifies if it is currently suffering an ongoing harmful effect from a Gadget used by you or one of your Companion Droids, such as a condition, ongoing damage, penalties to rolls or statistics, or restrictions on movement or actions. Damage already resolved, tracking, surveillance, and other purely informational effects do not qualify."
+Mercenary,1,mercenary-t1-a,partial / needs audit,Gain one additional use of Emergency Vent per Long Rest.
+Mercenary,1,mercenary-t1-b,manifest only / not verified,"While above 80 Heat, gain +2 to Arsenal Ability attack rolls."
+Mercenary,2,mercenary-t2-a,partial / needs audit,Increase all of your self-damage Heat thresholds by 10.
+Mercenary,2,mercenary-t2-b,manifest only / not verified,"While above 80 Heat, whenever you use an Arsenal Ability, you may reroll one of its damage dice and use either result."
+Mercenary,3,mercenary-t3-a,partial / needs audit,"While above 80 Heat, you may double your passive Heat venting rate."
+Mercenary,3,mercenary-t3-b,manifest only / not verified,"While Overheated, gain one additional attack on each of your turns."
+Mercenary,4,mercenary-t4-a,partial / needs audit,Emergency Vent refreshes on a Short Rest instead of a Long Rest.
+Mercenary,4,mercenary-t4-b,manifest only / not verified,"Overheating no longer disables your abilities. While Overheated, take 4d8 damage at the start of each of your turns and add one additional damage die to all Arsenal Abilities. Your Heat may increase beyond its normal maximum until vented or otherwise reduced."
+Marauder,1,marauder-t1-a,partial / needs audit,"When you reduce a creature to 0 HP, gain an additional 15 Rage."
+Marauder,1,marauder-t1-b,manifest only / not verified,"While Channeling Hatred, Rage abilities cost 10 less Rage."
+Marauder,2,marauder-t2-a,partial / needs audit,"When you reduce a creature to 0 HP, increase your Critical Hit range by 1 for two turns. Further kills refresh the duration."
+Marauder,2,marauder-t2-b,manifest only / not verified,"While Channeling Hatred, your damage ignores all Resistances."
+Marauder,3,marauder-t3-a,manifest only / not verified,"When you reduce a creature to 0 HP, deal double damage to Shields until the end of your next turn."
+Marauder,3,marauder-t3-b,manifest only / not verified,"While Channeling Hatred, increase your melee range by 5ft."
+Marauder,4,marauder-t4-a,manifest only / not verified,"When you reduce a creature to 0 HP, all enemies within 10ft of you take damage equal to your level."
+Marauder,4,marauder-t4-b,partial / needs audit,"While Channeling Hatred, your Lightsaber attacks deal +1 damage for each enemy within 10ft of you."
+Juggernaut,1,juggernaut-t1-a,partial / needs audit,Reduce the first instance of damage you take each turn by 1d6.
+Juggernaut,1,juggernaut-t1-b,partial / needs audit,"Each time you take damage, increase all damage you deal by 1 until the end of your next turn."
+Juggernaut,2,juggernaut-t2-a,partial / needs audit,"While Channeling Hatred, reduce damage you take from area-of-effect abilities, items, and Gadgets by 1d6."
+Juggernaut,2,juggernaut-t2-b,partial / needs audit,Gain an additional 5 Rage each time you are hit.
+Juggernaut,3,juggernaut-t3-a,partial / needs audit,"While Channeling Hatred, treat Critical Hits against you as normal hits."
+Juggernaut,3,juggernaut-t3-b,manifest only / not verified,"If at least two attacks target you during a turn, gain Extra Attack for one round."
+Juggernaut,4,juggernaut-t4-a,manifest only / not verified,"While Channeling Hatred, you ignore Difficult Terrain and gain Advantage on saving throws against effects that would alter your movement. If a movement-altering effect does not allow a saving throw, you are immune to that effect."
+Juggernaut,4,juggernaut-t4-b,manifest only / not verified,"After taking damage, all of your abilities and Lightsaber attacks also affect all valid targets within 5ft of the primary target until the end of your next turn."
+Alchemist,1,alchemist-t1-a,manifest only / not verified,"Immediately gain one personal Mutagenic Ability. Whenever your Alchemical Horror gains selections from Mutagenic Evolution, gain half as many selections, rounded down, to apply to yourself. The normal personal mutation restrictions apply."
+Alchemist,1,alchemist-t1-b,partial / needs audit,Your Alchemical Horror gains +10ft movement speed.
+Alchemist,2,alchemist-t2-a,manifest only / not verified,Gain one personal Mutagenic Ability or an eligible personal Mutagenic Overload. Your personal Mutagenic Abilities deal an additional 1d8 damage.
+Alchemist,2,alchemist-t2-b,partial / needs audit,Your Alchemical Horror adds an additional 1d6 damage to every damage instance it causes.
+Alchemist,3,alchemist-t3-a,manifest only / not verified,Gain one personal Mutagenic Ability or an eligible personal Mutagenic Overload. Gain +2 to Intimidation checks for each Mutagenic Ability you have selected for yourself.
+Alchemist,3,alchemist-t3-b,partial / needs audit,Your Alchemical Horror gains Extra Attack.
+Alchemist,4,alchemist-t4-a,partial / needs audit,"While in combat, regain 2d8 HP at the start of each of your turns."
+Alchemist,4,alchemist-t4-b,manifest only / not verified,"When your Alchemical Horror reduces an enemy to 0 HP, it gains one additional Action. This can occur only once per turn."
+Sorcerer,1,sorcerer-t1-a,partial / needs audit,Increase the damage granted by each Force Point spent on Power Overcharge by 1.
+Sorcerer,1,sorcerer-t1-b,partial / needs audit,Increase the range of all Force Abilities by 15ft.
+Sorcerer,2,sorcerer-t2-a,manifest only / not verified,Force Ability attack rolls benefiting from Power Overcharge increase their Critical Hit range by 1.
+Sorcerer,2,sorcerer-t2-b,manifest only / not verified,Your Force Abilities ignore Half Cover and treat Three-Quarters Cover as Half Cover.
+Sorcerer,3,sorcerer-t3-a,manifest only / not verified,"When you spend at least 4 Force Points on Power Overcharge, affected enemies must make a Constitution saving throw. On a failure, they are Stunned until the start of your next turn."
+Sorcerer,3,sorcerer-t3-b,manifest only / not verified,"Once per effect, when a creature succeeds on a saving throw to end one of your effects, force it to reroll the saving throw and use the new result."
+Sorcerer,4,sorcerer-t4-a,manifest only / not verified,"You may spend up to 2 additional Force Points on Power Overcharge beyond your normal Proficiency Bonus limit. For each Force Point spent beyond that limit, take 1d8 damage after the ability resolves. This damage cannot be reduced or prevented."
+Sorcerer,4,sorcerer-t4-b,manifest only / not verified,"Twice per Long Rest, when using a Force Ability, you may change its area: single-target abilities become a 5ft-wide line with a length equal to the ability's normal range; cones become circles with a radius equal to half the cone's range, centered at a point within 60ft; circles become cones with a range equal to twice the circle's radius."

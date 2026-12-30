@@ -1,0 +1,109 @@
+case,seed,outcome,rounds,hp_remaining,hp_max,any_down,downed,deaths,attacks,terrain_stages,reactions,hp_damage_to_enemies,hp_damage_to_pcs,healing,consumables,charges_started,charges_released,concentration_broken,prevented_damage,skipped_turns,ability_uses,fp_spent,ec_spent,energy_spent,companion_deaths,deflections,party,roster,map,surprise,level,profile,mode,objective,ep
+subclass:Sentinel,200,success,1,44,44,0,0,0,2,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,
+subclass:Guardian,201,success,1,42,44,0,0,0,2,0,0,8,2,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,
+subclass:Sage,202,success,1,28,33,0,0,0,2,0,0,8,5,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,
+subclass:Shadow,203,success,1,33,33,0,0,0,1,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,
+subclass:Commando,204,success,1,44,44,0,0,0,1,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,
+subclass:Vanguard,205,success,2,44,44,0,0,0,2,0,0,8,0,0,0,0,0,0,0,0,1,0,2,0,0,0,,,,,,,,,
+subclass:Gunslinger,206,success,1,38,38,0,0,0,2,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,
+subclass:Scoundrel,207,success,2,38,38,0,0,0,4,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,
+subclass:Operative,208,success,3,27,33,0,0,0,6,0,0,8,6,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,
+subclass:Sniper,209,success,1,38,38,0,0,0,1,0,0,8,0,0,0,0,0,0,0,0,2,0,0,0,0,0,,,,,,,,,
+subclass:Powertech,210,success,2,38,38,0,0,0,4,0,0,8,0,0,0,0,0,0,0,0,2,0,0,0,0,0,,,,,,,,,
+subclass:Mercenary,211,success,1,38,38,0,0,0,2,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,
+subclass:Marauder,212,success,1,44,44,0,0,0,2,0,0,8,0,0,0,0,0,0,0,0,1,0,0,0,0,0,,,,,,,,,
+subclass:Juggernaut,213,success,2,44,44,0,0,0,3,0,1,8,0,0,0,0,0,0,0,0,1,0,0,0,0,0,,,,,,,,,
+subclass:Alchemist,214,success,1,33,33,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,3,2,0,0,0,0,,,,,,,,,
+subclass:Sorcerer,215,success,1,33,33,0,0,0,1,0,0,8,0,0,0,0,0,0,0,0,2,3,0,0,0,0,,,,,,,,,
+enemy:B1 Battle Droid,300,success,1,154,154,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,1,2,0,0,0,0,,,,,,,,,
+enemy:B2 Super Battle Droid,304,success,1,144,154,0,0,0,3,0,0,28,16,6,1,0,0,0,0,0,1,2,0,0,0,0,,,,,,,,,
+enemy:T-1 Tactical Droid,308,success,1,148,154,0,0,0,8,0,0,44,6,0,0,0,0,0,0,0,4,4,2,0,0,0,,,,,,,,,
+enemy:BX Commando Droid,312,success,3,148,154,0,0,0,16,0,0,52,21,15,2,0,0,0,0,0,4,8,0,0,0,0,,,,,,,,,
+enemy:Droideka,316,success,2,132,154,0,0,0,11,0,0,42,36,14,2,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:Dwarf Spider Droid,320,success,2,149,154,0,0,0,6,0,0,60,27,22,3,0,0,0,0,0,3,6,0,0,0,0,,,,,,,,,
+enemy:MagnaGuard,324,success,3,151,154,0,0,0,19,0,0,60,17,14,2,0,0,0,0,0,4,8,0,0,0,0,,,,,,,,,
+enemy:ST-X Super Tactical Droid,328,success,8,117,154,1,1,0,51,0,2,208,51,14,2,0,0,0,0,2,13,14,8,0,0,0,,,,,,,,,
+enemy:Clone Trooper,332,success,1,154,154,0,0,0,2,0,0,22,0,0,0,0,0,0,0,0,1,2,0,0,0,0,,,,,,,,,
+enemy:Clone Sergeant,336,success,3,137,154,0,0,0,21,0,2,96,34,17,2,0,0,0,5,0,5,6,6,0,0,0,,,,,,,,,
+enemy:Clone Heavy Gunner,340,success,2,154,154,0,0,0,5,0,0,35,0,0,0,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:Clone Sharpshooter,344,success,1,149,154,0,0,0,3,0,0,24,15,10,1,0,0,0,0,0,2,2,0,0,0,0,,,,,,,,,
+enemy:Clone Shieldbearer,348,success,2,154,154,0,0,0,6,0,0,42,0,0,0,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:Clone Combat Engineer,352,success,2,154,154,0,0,0,6,0,0,25,0,0,0,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:ARC Trooper,356,success,2,120,154,0,0,0,10,0,0,60,49,15,2,0,0,0,0,0,4,8,0,0,0,0,,,,,,,,,
+enemy:Clone Commando,360,success,3,135,154,0,0,0,14,0,0,70,36,17,2,0,0,0,0,0,5,10,0,0,0,0,,,,,,,,,
+enemy:Stormtrooper,364,success,1,154,154,0,0,0,3,0,0,24,0,0,0,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:Stormtrooper Sergeant,368,success,3,141,154,0,0,0,19,0,0,104,22,9,1,0,0,0,0,0,5,8,6,0,0,0,,,,,,,,,
+enemy:Heavy Stormtrooper,372,success,2,139,154,0,0,0,9,0,0,35,23,8,1,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:Imperial Probe Droid,376,success,1,154,154,0,0,0,3,0,0,14,0,0,0,0,0,0,0,0,1,2,0,0,0,0,,,,,,,,,
+enemy:AT-RT,380,success,2,154,154,0,0,0,8,0,0,59,7,7,1,0,0,0,0,0,3,4,2,0,0,0,,,,,,,,,
+enemy:AT-DP,384,success,2,139,154,0,0,0,9,0,0,65,15,0,0,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:TX-225 Occupier,388,success,4,120,154,0,0,0,18,0,0,85,47,13,2,0,0,0,0,0,5,10,0,0,0,0,,,,,,,,,
+enemy:Death Trooper,392,success,3,154,154,0,0,0,13,0,0,65,0,0,0,2,0,2,0,0,4,8,0,0,0,0,,,,,,,,,
+enemy:Purge Trooper,396,success,2,121,154,1,1,0,12,0,1,65,41,8,1,0,0,0,0,0,4,6,0,0,0,0,,,,,,,,,
+enemy:AT-DT,400,success,2,110,154,0,0,0,7,2,0,70,64,20,4,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:AT-ST,404,success,5,97,154,0,0,0,26,0,0,95,75,18,3,0,0,0,0,0,5,12,0,0,0,0,,,,,,,,,
+enemy:Imperial Inquisitor,408,success,5,79,154,0,0,0,35,0,1,120,101,26,4,0,0,0,0,2,12,14,0,0,0,0,,,,,,,,,
+enemy:Sith Assassin,412,success,3,106,154,0,0,0,25,0,1,110,72,24,3,0,0,0,0,0,14,6,0,0,0,0,,,,,,,,,
+enemy:Jedi Knight,416,success,3,122,154,0,0,0,27,0,3,110,52,20,3,0,0,0,0,0,3,6,0,0,0,2,,,,,,,,,
+enemy:Rebel Ambusher,420,success,1,144,154,0,0,0,4,0,0,18,10,0,0,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:Rebel Pathfinder,424,success,1,154,154,0,0,0,2,0,0,16,0,0,0,0,0,0,0,0,1,2,0,0,0,0,,,,,,,,,
+enemy:Rebel Marksman,428,success,1,154,154,0,0,0,1,0,0,18,0,0,0,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:Rebel Rocketeer,432,success,1,154,154,0,0,0,2,0,0,22,0,0,0,0,0,0,0,0,1,2,0,0,0,0,,,,,,,,,
+enemy:Rebel Grenadier,436,success,1,154,154,0,0,0,2,0,0,20,0,0,0,0,0,0,0,0,1,2,0,0,0,0,,,,,,,,,
+enemy:Rebel Demolitionist,440,success,1,150,154,0,0,0,2,0,0,18,4,0,0,0,0,0,0,0,2,4,0,0,0,0,,,,,,,,,
+enemy:Rebel Saboteur,444,success,1,154,154,0,0,0,3,0,0,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,
+enemy:Rebel Heavy Gunner,448,success,1,154,154,0,0,0,2,0,0,28,0,0,0,0,0,0,0,0,1,2,0,0,0,0,,,,,,,,,
+enemy:Rebel Field Medic,452,success,1,154,154,0,0,0,2,0,0,20,0,0,0,0,0,0,0,0,1,2,0,0,0,0,,,,,,,,,
+enemy:Rebel Cell Commander,456,success,2,136,154,0,0,0,15,0,0,80,31,13,2,0,0,0,0,0,2,2,4,0,0,0,,,,,,,,,
+enemy:Rebel SpecForce Operative:Infiltrator,460,success,2,127,154,1,1,0,9,0,0,50,47,20,3,0,0,0,0,0,3,6,0,0,0,0,,,,,,,,,
+enemy:Rebel SpecForce Operative:Sniper,461,success,2,143,154,0,0,0,7,0,0,50,11,0,0,1,0,1,0,0,3,6,0,0,0,0,,,,,,,,,
+enemy:Rebel SpecForce Operative:Demolitionist,462,success,2,143,154,0,0,0,6,0,0,50,20,9,1,0,0,0,0,0,3,6,0,0,0,0,,,,,,,,,
+enemy:Rebel SpecForce Operative:Commander,463,failure,5,0,154,1,4,0,63,0,2,118,183,29,4,0,0,0,0,3,4,4,10,0,0,0,,,,,,,,,
+party:mixed:False,450,success,3,92,154,1,1,0,19,2,0,74,85,23,3,1,0,1,0,1,2,2,6,0,0,0,mixed,rebels,cover,False,5,pregen_partial,competent,clear,90
+party:mixed:True,450,success,4,111,154,0,0,0,19,1,0,74,66,23,3,1,1,0,0,3,6,10,4,0,0,0,mixed,rebels,cover,True,5,pregen_partial,competent,clear,90
+party:mobile:False,450,success,3,99,164,0,0,0,16,0,0,74,99,27,4,1,0,1,0,0,6,4,0,0,0,0,mobile,rebels,cover,False,5,pregen_partial,competent,clear,90
+party:mobile:True,450,success,4,122,164,0,0,0,22,0,0,74,78,31,4,1,1,0,0,3,7,2,0,0,0,0,mobile,rebels,cover,True,5,pregen_partial,competent,clear,90
+party:defensive:False,450,success,4,97,170,1,1,0,25,2,0,74,94,21,3,1,1,0,0,1,4,2,2,0,0,0,defensive,rebels,cover,False,5,pregen_partial,competent,clear,90
+party:defensive:True,450,success,5,143,170,0,0,0,23,0,0,74,60,33,4,1,1,0,0,4,6,8,2,0,0,0,defensive,rebels,cover,True,5,pregen_partial,competent,clear,90
+party:alternate:False,450,success,4,59,142,1,1,0,30,2,0,74,108,25,4,1,1,0,0,3,4,8,0,0,0,0,alternate,rebels,cover,False,5,pregen_partial,competent,clear,90
+party:alternate:True,450,success,3,119,142,0,0,0,16,0,1,74,42,19,3,1,1,0,0,4,3,6,0,0,0,0,alternate,rebels,cover,True,5,pregen_partial,competent,clear,90
+party:companion:False,450,success,3,112,148,0,0,0,15,0,0,72,94,30,4,1,1,0,0,0,10,8,2,0,0,0,companion,rebels,cover,False,5,pregen_partial,competent,clear,90
+party:companion:True,450,success,3,102,148,0,0,0,12,0,0,74,112,27,4,1,1,0,0,4,8,8,2,0,0,0,companion,rebels,cover,True,5,pregen_partial,competent,clear,90
+level:1:republic,501,success,3,39,42,1,1,0,8,0,0,22,9,6,1,0,0,0,0,0,0,0,0,0,0,0,mixed,republic,cover,False,1,legacy_proxy_partial,competent,clear,20
+level:1:droids,501,success,3,38,42,1,1,0,8,0,0,16,11,7,1,0,0,0,0,0,0,0,0,0,0,0,mixed,droids,cover,False,1,legacy_proxy_partial,competent,clear,16
+level:1:imperials,501,success,3,33,42,1,1,0,6,0,0,24,9,0,0,0,0,0,0,1,0,0,0,0,0,0,mixed,imperials,cover,False,1,legacy_proxy_partial,competent,clear,20
+level:1:rebels,501,success,7,1,42,1,4,2,18,0,0,18,49,8,1,0,0,0,0,11,0,0,0,0,0,0,mixed,rebels,cover,False,1,legacy_proxy_partial,competent,clear,20
+level:3:republic,503,success,4,86,98,0,0,0,22,0,0,66,20,8,1,0,0,0,0,0,4,6,6,0,0,0,mixed,republic,cover,False,3,legacy_proxy_partial,competent,clear,60
+level:3:droids,503,success,5,47,98,0,0,0,31,0,0,68,63,12,2,0,0,0,0,0,4,6,6,0,0,0,mixed,droids,cover,False,3,legacy_proxy_partial,competent,clear,62
+level:3:imperials,503,success,4,82,98,0,0,0,24,0,0,72,24,8,1,0,0,0,0,0,4,6,6,0,0,0,mixed,imperials,cover,False,3,legacy_proxy_partial,competent,clear,60
+level:3:rebels,503,success,4,67,98,1,1,0,16,0,0,52,40,9,1,1,0,1,0,3,4,4,4,0,0,0,mixed,rebels,cover,False,3,legacy_proxy_partial,competent,clear,60
+level:5:republic,505,success,5,119,154,1,1,0,37,0,0,110,57,22,3,0,0,0,0,1,6,8,8,0,0,0,mixed,republic,cover,False,5,legacy_proxy_partial,competent,clear,100
+level:5:droids,505,success,5,112,154,0,0,0,38,1,0,112,62,20,3,0,0,0,0,0,5,8,8,0,0,0,mixed,droids,cover,False,5,legacy_proxy_partial,competent,clear,100
+level:5:imperials,505,success,4,119,154,1,1,0,36,0,0,120,57,22,3,0,0,0,0,1,5,8,8,0,0,0,mixed,imperials,cover,False,5,legacy_proxy_partial,competent,clear,100
+level:5:rebels,505,success,3,87,154,0,0,0,21,4,0,82,96,29,4,1,0,1,0,0,2,2,6,0,0,0,mixed,rebels,cover,False,5,legacy_proxy_partial,competent,clear,100
+level:8:republic,508,success,6,149,238,1,1,0,54,1,0,164,101,12,2,0,0,0,0,0,8,14,10,0,0,0,mixed,republic,cover,False,8,legacy_proxy_partial,competent,clear,160
+level:8:droids,508,success,5,154,238,1,1,0,43,0,0,148,97,13,2,0,0,0,0,3,5,8,10,0,0,0,mixed,droids,cover,False,8,legacy_proxy_partial,competent,clear,162
+level:8:imperials,508,success,5,204,238,0,0,0,28,0,0,165,39,5,1,8,2,6,0,0,4,6,8,0,0,0,mixed,imperials,cover,False,8,legacy_proxy_partial,competent,clear,160
+level:8:rebels,508,success,5,140,238,0,0,0,31,2,0,128,146,48,4,2,1,1,0,0,9,16,6,0,0,0,mixed,rebels,cover,False,8,legacy_proxy_partial,competent,clear,155
+level:12:republic,512,success,7,214,398,1,1,1,79,0,0,240,212,28,4,0,0,0,0,4,6,12,12,0,0,0,mixed,republic,cover,False,12,legacy_proxy_partial,competent,clear,240
+level:12:droids,512,success,7,183,398,1,1,0,90,2,0,196,250,35,4,0,0,0,0,0,7,12,12,0,0,0,mixed,droids,cover,False,12,legacy_proxy_partial,competent,clear,242
+level:12:imperials,512,success,6,251,398,1,1,1,48,0,0,243,170,23,2,14,6,6,0,2,7,15,10,0,0,0,mixed,imperials,cover,False,12,legacy_proxy_partial,competent,clear,235
+level:12:rebels,512,success,6,252,398,0,0,0,53,0,2,196,171,21,3,1,1,0,0,0,10,14,10,0,0,0,mixed,rebels,cover,False,12,legacy_proxy_partial,competent,clear,240
+level:16:republic,516,success,6,387,590,0,0,0,81,1,0,328,227,24,3,0,0,0,0,0,8,10,12,0,0,2,mixed,republic,cover,False,16,legacy_proxy_partial,competent,clear,320
+level:16:droids,516,success,8,195,590,1,1,1,113,0,1,280,423,28,4,0,0,0,0,4,11,18,16,0,0,0,mixed,droids,cover,False,16,legacy_proxy_partial,competent,clear,318
+level:16:imperials,516,success,6,520,590,0,0,0,54,0,0,330,77,7,1,12,4,8,0,0,6,12,12,0,0,0,mixed,imperials,cover,False,16,legacy_proxy_partial,competent,clear,320
+level:16:rebels,516,success,6,412,590,1,1,0,61,0,2,272,198,20,3,1,0,1,0,2,8,12,10,0,0,1,mixed,rebels,cover,False,16,legacy_proxy_partial,competent,clear,320
+level:18:republic,518,success,5,469,662,0,0,0,79,0,0,360,219,26,3,0,0,0,0,0,6,10,8,0,0,0,mixed,republic,cover,False,18,legacy_proxy_partial,competent,clear,360
+level:18:droids,518,success,5,480,662,0,0,0,89,0,3,324,236,54,3,0,0,0,0,0,8,8,8,0,0,0,mixed,droids,cover,False,18,legacy_proxy_partial,competent,clear,355
+level:18:imperials,518,success,5,547,662,0,0,0,66,0,0,380,124,9,1,8,3,5,0,0,6,10,8,0,0,0,mixed,imperials,cover,False,18,legacy_proxy_partial,competent,clear,360
+level:18:rebels,518,success,4,458,662,0,0,0,64,0,6,306,226,22,3,1,1,0,0,0,8,6,8,0,0,0,mixed,rebels,cover,False,18,legacy_proxy_partial,competent,clear,360
+map:open,600,success,3,119,164,0,0,0,13,0,0,74,75,8,1,1,1,0,0,0,7,4,0,0,1,0,mobile,rebels,open,False,5,pregen_partial,cautious,clear,90
+map:cover,600,success,3,119,164,0,0,0,13,0,0,74,75,8,1,1,1,0,0,0,7,4,0,0,1,0,mobile,rebels,cover,False,5,pregen_partial,cautious,clear,90
+map:urban,600,success,3,117,164,0,0,0,16,0,0,74,61,14,2,1,0,1,0,0,6,4,0,0,0,0,mobile,rebels,urban,False,5,pregen_partial,cautious,clear,90
+map:fortified,600,success,3,118,164,0,0,0,14,0,0,72,64,13,2,1,0,1,0,0,6,2,0,0,0,0,mobile,rebels,fortified,False,5,pregen_partial,cautious,clear,90
+map:industrial,600,success,3,107,164,0,0,0,19,1,0,74,70,13,2,1,1,0,0,0,6,2,0,0,0,0,mobile,rebels,industrial,False,5,pregen_partial,cautious,clear,90
+map:long,600,success,9,93,164,0,0,0,34,0,0,74,90,19,3,1,1,0,0,0,12,0,0,0,0,0,mobile,rebels,long,False,5,pregen_partial,cautious,clear,90
+map:corridor,600,success,3,147,164,0,0,0,20,0,0,67,64,18,3,1,1,0,0,0,5,0,0,0,1,0,mobile,rebels,corridor,False,5,pregen_partial,cautious,clear,90
+objective:extract,700,success,4,109,142,0,0,0,27,0,0,74,59,26,4,0,0,0,0,0,7,9,0,0,0,0,alternate,clones,urban,False,5,pregen_partial,competent,extract,100
+objective:hold,700,failure,9,0,142,1,4,1,48,0,0,81,171,29,4,0,0,0,0,6,11,9,0,0,0,0,alternate,clones,urban,False,5,pregen_partial,competent,hold,100
+gear:configured,800,success,1,44,44,0,0,0,3,0,0,22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,,,,,,,

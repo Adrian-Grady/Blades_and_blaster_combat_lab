@@ -1,0 +1,103 @@
+subclass:Sentinel
+subclass:Guardian
+subclass:Sage
+subclass:Shadow
+subclass:Commando
+subclass:Vanguard
+subclass:Gunslinger
+subclass:Scoundrel
+subclass:Operative
+subclass:Sniper
+subclass:Powertech
+subclass:Mercenary
+subclass:Marauder
+subclass:Juggernaut
+subclass:Alchemist
+subclass:Sorcerer
+enemy:B1 Battle Droid
+enemy:B2 Super Battle Droid
+enemy:T-1 Tactical Droid
+enemy:BX Commando Droid
+enemy:Droideka
+enemy:Dwarf Spider Droid
+enemy:MagnaGuard
+enemy:ST-X Super Tactical Droid
+enemy:Clone Trooper
+enemy:Clone Sergeant
+enemy:Clone Heavy Gunner
+enemy:Clone Sharpshooter
+enemy:Clone Shieldbearer
+enemy:Clone Combat Engineer
+enemy:ARC Trooper
+enemy:Clone Commando
+enemy:Stormtrooper
+enemy:Stormtrooper Sergeant
+enemy:Heavy Stormtrooper
+enemy:Imperial Probe Droid
+enemy:AT-RT
+enemy:AT-DP
+enemy:TX-225 Occupier
+enemy:Death Trooper
+enemy:Purge Trooper
+enemy:AT-DT
+enemy:AT-ST
+enemy:Imperial Inquisitor
+enemy:Sith Assassin
+enemy:Jedi Knight
+enemy:Rebel Ambusher
+enemy:Rebel Pathfinder
+enemy:Rebel Marksman
+enemy:Rebel Rocketeer
+enemy:Rebel Grenadier
+enemy:Rebel Demolitionist
+enemy:Rebel Saboteur
+enemy:Rebel Heavy Gunner
+enemy:Rebel Field Medic
+enemy:Rebel Cell Commander
+enemy:Rebel SpecForce Operative:Infiltrator
+enemy:Rebel SpecForce Operative:Sniper
+enemy:Rebel SpecForce Operative:Demolitionist
+enemy:Rebel SpecForce Operative:Commander
+party:mixed:False
+party:mixed:True
+party:mobile:False
+party:mobile:True
+party:defensive:False
+party:defensive:True
+party:alternate:False
+party:alternate:True
+party:companion:False
+party:companion:True
+level:1:republic
+level:1:droids
+level:1:imperials
+level:1:rebels
+level:3:republic
+level:3:droids
+level:3:imperials
+level:3:rebels
+level:5:republic
+level:5:droids
+level:5:imperials
+level:5:rebels
+level:8:republic
+level:8:droids
+level:8:imperials
+level:8:rebels
+level:12:republic
+level:12:droids
+level:12:imperials
+level:12:rebels
+level:16:republic
+level:16:droids
+level:16:imperials
+level:16:rebels
+level:18:republic
+level:18:droids
+level:18:imperials
+level:18:rebels
+map:open
+map:cover
+map:urban
+map:fortified
+map:industrial

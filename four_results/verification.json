@@ -1,0 +1,9 @@
+{
+  "routes": 192,
+  "battles": 761,
+  "fresh_routes": 168,
+  "matched_routes": 24,
+  "prior_stage_count": 72,
+  "matched_prefix_rows": 72,
+  "prior_mismatch_keys": []
+}

@@ -1,0 +1,65 @@
+category,name,coverage,notes,source
+weapon,Demolition Bolts,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"Double damage dealt to terrain and objects, including Cover damaged on a miss through High Recoil, when comparing damage to the structural damage threshold."
+weapon,Explosive Bolts,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"On a hit, all other creatures within 5ft of the target take 1d4 damage, including allies. If this weapon has Loading, they instead take its normal weapon damage."
+weapon,Ion Converter,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Deal an additional 1d6 damage against Droids and Shields. Bonus damage against Shields does not carry over to HP unless the target is a Droid.
+weapon,Stun Converter,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Grants the Stun Rounds property.
+weapon,Concussive Bolts,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"On a Critical Hit, push the target 10ft away from you."
+weapon,Incendiary Bolts,not implemented,Rejected by configuration API; no automatic effects.,Ignite flammable objects and surfaces struck by this weapon. The GM determines resulting environmental hazards.
+weapon,Disruptive Bolts,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"On a Critical Hit against a Droid, it becomes Jammed until the start of your next turn."
+weapon,Extended Barrel,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Increase normal and maximum range by 50%. This does not change the minimum range imposed by Clumsy or the area of Spread Shot.
+weapon,Suppressor,not implemented,Rejected by configuration API; no automatic effects.,Impose Disadvantage on auditory Perception checks made to detect this weapon being fired.
+weapon,Expanded Dispersal,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Increase the radius of Blast or length of Spread Shot by 5ft.
+weapon,Fragmentation Emitter,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Blast damage also affects destructible objects within its radius.
+weapon,Repulsor Discharge,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Creatures that fail their saving throw against Spread Shot are pushed 5ft away from you.
+weapon,Heavy Payload,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Deal an additional 1d8 damage against vehicles.
+weapon,Containment Emitter,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Double the normal duration of Unconsciousness inflicted through Stun Rounds.
+weapon,Excavation Emitter,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Increase Melting’s damage multiplier against terrain and objects from ×2 to ×3.
+weapon,Phasing Emitter,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"As a Bonus Action, increase this Lightsaber’s melee reach by 5ft until the start of your next turn."
+weapon,Concealed Emitter,not implemented,Rejected by configuration API; no automatic effects.,Reduce the radius of dim light emitted by Luminous from 15ft to 5ft.
+weapon,Magnetic Hilt,not implemented,Rejected by configuration API; no automatic effects.,"Recall this Lightsaber into your hand from within 15ft as a Bonus Action, provided its path is unobstructed."
+weapon,Unstable Crystal,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"On a Critical Hit, you may deal 1d6 damage to all other creatures within 5ft of the target, including allies."
+weapon,Inhibiting Crystal,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Creatures damaged by this Lightsaber regain half as much HP until the start of your next turn.
+weapon,Bifurcating Emitter,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"When Double Strike hits both targets, both take an additional 1d4 damage."
+weapon,Cortosis Weave,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Deflecting attacks made with this weapon cannot trigger an immediate retaliatory attack.
+weapon,Weighted Construction,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"On a Critical Hit, knock the target Prone if it is no larger than you."
+weapon,Extended Shaft,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Grants the Reach property.
+weapon,Powered Motor,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Double damage dealt to terrain and objects.
+weapon,Ionized Edge,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Deal an additional 1d6 damage against Droids and Shields. Bonus damage against Shields does not carry over to HP unless the target is a Droid.
+weapon,Extended Discharge,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Increase the distance affected by Electrowave by 5ft.
+weapon,Concealed Construction,not implemented,Rejected by configuration API; no automatic effects.,Gain Advantage on checks made to conceal this weapon during searches.
+weapon,Biometric Lock,not implemented,Rejected by configuration API; no automatic effects.,Unauthorized creatures cannot operate this weapon without bypassing its security.
+weapon,Retention Mechanism,not implemented,Rejected by configuration API; no automatic effects.,Gain Advantage on checks and saving throws made to resist being disarmed.
+weapon,Interception Matrix,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Successful Opportunity Attacks with this weapon reduce the target’s movement speed by 10ft for the remainder of its turn.
+weapon,Shield Dispersal,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"When an attack depletes a target’s Shields, deal additional damage to its HP equal to the lesser of the excess damage and the number of Shields destroyed by that attack."
+armor,Repulsorlift Assist,not implemented,Rejected by configuration API; no automatic effects.,Double your maximum jumping distance and height.
+armor,Antigravity Generator,not implemented,Rejected by configuration API; no automatic effects.,"Halve your effective weight, including worn and carried equipment. This does not remove armor requirements."
+armor,Gravity Amplifier,not implemented,Rejected by configuration API; no automatic effects.,Double your effective weight. Gain Advantage on checks to resist forced movement or being Grappled.
+armor,Powered Servomotors,not implemented,Rejected by configuration API; no automatic effects.,"Double your lifting, carrying, pushing and dragging capacity."
+armor,Kinetic Actuators,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Standing up from Prone costs no movement.
+armor,Traction System,not implemented,Rejected by configuration API; no automatic effects.,Gain Advantage on Athletics checks made to climb or maintain your footing.
+armor,Inertial Dampeners,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Reduce the distance you are forcibly moved by up to 10ft.
+armor,Compression Frame,not implemented,Rejected by configuration API; no automatic effects.,Count as one size category smaller when determining which spaces you can squeeze through.
+armor,Stabilizing Struts,not implemented,Rejected by configuration API; no automatic effects.,"As a Bonus Action, deploy struts that allow you to remain standing on surfaces otherwise too steep to stand on. Retract them as a Bonus Action."
+armor,Electrified Plating,not implemented,Rejected by configuration API; no automatic effects.,Creatures attempting to Grapple you take 1d8 damage.
+armor,Retractable Spikes,not implemented,Rejected by configuration API; no automatic effects.,Creatures you are Grappling take 1d6 damage at the start of your turn.
+armor,Grounding Circuit,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"When you would become Stunned through Electrified or Electrowave, you may use your Reaction to attempt a DC 14 Constitution saving throw. On a success, you become Slowed instead for the original duration. On a failure, you become Stunned as normal."
+armor,Anchoring System,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"As a Bonus Action, become immune to forced movement and being knocked Prone. Your movement speed becomes 0 until you disengage the system as a Bonus Action."
+armor,Reactive Plating,not implemented,Rejected by configuration API; no automatic effects.,"When you take damage from Blast or Spread Shot, creatures directly behind you take half damage from the same attack."
+armor,Impact Amplifiers,not implemented,Rejected by configuration API; no automatic effects.,Successfully Shoving a creature into a solid object deals 1d8 damage to it.
+armor,Reinforced Gauntlets,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Double damage dealt to objects and terrain through unarmed attacks.
+armor,Impact Transfer System,not implemented,Rejected by configuration API; no automatic effects.,"When landing on a destructible surface after falling, the surface also takes your falling damage."
+armor,Interlocking Plating,not implemented,Rejected by configuration API; no automatic effects.,"While Prone, provide Half Cover to creatures directly behind you."
+armor,Momentum Amplifiers,not implemented,Rejected by configuration API; no automatic effects.,"After moving at least 20ft in a straight line towards a creature, a successful Shove against that creature pushes it an additional 5ft."
+armor,Recoil Transfer System,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"Once per turn, after firing a High Recoil weapon, you may move 5ft directly away from the target without expending movement."
+armor,Volatile Plating,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,"When you take damage from a melee Critical Hit, both you and the attacker take an additional 1d8 damage."
+armor,Acoustic Dampening,not implemented,Rejected by configuration API; no automatic effects.,Impose Disadvantage on Perception checks relying exclusively on the sound of your movement. Does not remove armor’s Stealth penalty.
+armor,Concealed Compartments,not implemented,Rejected by configuration API; no automatic effects.,Gain Advantage on checks made to conceal small objects carried within your armor.
+armor,Transponder Masking,not implemented,Rejected by configuration API; no automatic effects.,Your armor does not transmit identifying information to nearby electronic scanners.
+armor,Retractable Plating,not implemented,Rejected by configuration API; no automatic effects.,Conceal your armor beneath ordinary clothing while retaining its protection.
+armor,Thermal Regulation,not implemented,Rejected by configuration API; no automatic effects.,Protects against naturally occurring extreme temperatures.
+armor,Load Distribution,not implemented,Rejected by configuration API; no automatic effects.,Carried equipment does not impede your climbing or swimming capabilities.
+armor,Radiation Shielding,not implemented,Rejected by configuration API; no automatic effects.,Protects against environmental radiation.
+armor,Rescue Harness,not implemented,Rejected by configuration API; no automatic effects.,Carry a willing or Unconscious creature on your back without occupying your hands. Normal weight and movement restrictions still apply.
+armor,Ballast Plating,not implemented,Rejected by configuration API; no automatic effects.,You sink in liquids instead of floating and may walk along submerged solid surfaces at half speed. You still require a means of breathing.
+armor,Blast Dampeners,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Halve secondary damage taken from Blast and Explosive Bolts.
+armor,Cortosis Plating,partial,Explicit subset; caller supplies base category/slot capacity; see ALPHA3.md,Lightsaber attacks against you do not benefit from Melting’s attack roll bonus.

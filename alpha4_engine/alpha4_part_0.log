@@ -1,0 +1,17 @@
+subclass:Sentinel
+subclass:Guardian
+subclass:Sage
+subclass:Shadow
+subclass:Commando
+subclass:Vanguard
+subclass:Gunslinger
+subclass:Scoundrel
+subclass:Operative
+subclass:Sniper
+subclass:Powertech
+subclass:Mercenary
+subclass:Marauder
+subclass:Juggernaut
+subclass:Alchemist
+subclass:Sorcerer
+completed 16

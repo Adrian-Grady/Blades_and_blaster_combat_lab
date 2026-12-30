@@ -1,0 +1,3 @@
+party,roster,map,surprise,level,profile,mode,objective,ep,seed,outcome,rounds,hp_remaining,hp_max,any_down,downed,deaths,attacks,terrain_stages,reactions,hp_damage_to_enemies,hp_damage_to_pcs,healing,consumables,charges_started,charges_released,concentration_broken,prevented_damage,skipped_turns,ability_uses,fp_spent,ec_spent,energy_spent,companion_deaths,deflections
+mobile,rebels,cover,True,5,pregen_partial,competent,clear,90,1,success,4,84,164,0,0,0,21,0,0,74,111,29,4,1,1,0,0,3,8,2,0,0,0,0
+mobile,rebels,cover,True,5,pregen_partial,competent,clear,90,2,success,3,85,164,1,1,0,14,0,0,74,117,32,4,1,1,0,0,3,7,4,0,0,0,0

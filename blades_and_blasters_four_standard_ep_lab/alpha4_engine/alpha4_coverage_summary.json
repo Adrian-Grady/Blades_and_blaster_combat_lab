@@ -1,0 +1,53 @@
+{
+  "enemy": {
+    "entries": 189,
+    "updated_entries": 13,
+    "coverage": {
+      "partial": 122,
+      "implemented subset": 31,
+      "not implemented": 36
+    }
+  },
+  "class": {
+    "entries": 197,
+    "updated_entries": 11,
+    "coverage": {
+      "profile data / partial": 50,
+      "partial": 62,
+      "implemented subset": 10,
+      "not implemented": 75
+    }
+  },
+  "ability_catalogue": {
+    "entries": 77,
+    "updated_entries": 22,
+    "coverage": {
+      "not implemented": 43,
+      "partial": 34
+    }
+  },
+  "equipment": {
+    "entries": 64,
+    "updated_entries": 11,
+    "coverage": {
+      "partial": 36,
+      "not implemented": 28
+    }
+  },
+  "style": {
+    "entries": 23,
+    "updated_entries": 3,
+    "coverage": {
+      "partial": 22,
+      "not implemented": 1
+    }
+  },
+  "talent": {
+    "entries": 128,
+    "updated_entries": 58,
+    "coverage": {
+      "partial / needs audit": 59,
+      "manifest only / not verified": 69
+    }
+  }
+}

@@ -1,0 +1,1952 @@
+{
+  "summary": {
+    "party": "mobile",
+    "roster": "rebels",
+    "map": "cover",
+    "surprise": true,
+    "level": 5,
+    "profile": "pregen_partial",
+    "mode": "competent",
+    "objective": "clear",
+    "ep": 90,
+    "seed": 128,
+    "outcome": "success",
+    "rounds": 3,
+    "hp_remaining": 146,
+    "hp_max": 164,
+    "any_down": 0,
+    "downed": 0,
+    "deaths": 0,
+    "attacks": 14,
+    "terrain_stages": 0,
+    "reactions": 0,
+    "hp_damage_to_enemies": 74,
+    "hp_damage_to_pcs": 38,
+    "healing": 17,
+    "consumables": 2,
+    "charges_started": 1,
+    "charges_released": 0,
+    "concentration_broken": 1,
+    "prevented_damage": 0,
+    "skipped_turns": 3,
+    "ability_uses": 8,
+    "fp_spent": 4,
+    "ec_spent": 0,
+    "energy_spent": 0,
+    "companion_deaths": 0,
+    "deflections": 0
+  },
+  "events": [
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "turn_start",
+      "data": {
+        "turn": 1
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "spend",
+      "data": {
+        "timing": "bonus"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "ability",
+      "data": {
+        "name": "Targeting Visor",
+        "target": "e2"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "move",
+      "data": {
+        "position": [
+          10,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "move",
+      "data": {
+        "position": [
+          15,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "move",
+      "data": {
+        "position": [
+          20,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "move",
+      "data": {
+        "position": [
+          25,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "move",
+      "data": {
+        "position": [
+          30,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "attack",
+      "data": {
+        "target": "e2",
+        "weapon": "Blaster Pistol",
+        "natural": 11,
+        "total": 20,
+        "cover": 0,
+        "hit": true,
+        "critical": false,
+        "position": [
+          90,
+          15,
+          0
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e2",
+      "kind": "damage",
+      "data": {
+        "source": "p2",
+        "amount": 7,
+        "hp_loss": 7,
+        "damage_kind": "direct"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 1,
+      "actor": "e1",
+      "kind": "turn_start",
+      "data": {
+        "turn": 1
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e1",
+      "kind": "move",
+      "data": {
+        "position": [
+          85,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e1",
+      "kind": "move",
+      "data": {
+        "position": [
+          80,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e1",
+      "kind": "move",
+      "data": {
+        "position": [
+          80,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e1",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e1",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e1",
+      "kind": "attack",
+      "data": {
+        "target": "p2",
+        "weapon": "Shard Cannon",
+        "natural": 18,
+        "total": 23,
+        "cover": 0,
+        "hit": true,
+        "critical": false,
+        "position": [
+          30,
+          15,
+          0
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p2",
+      "kind": "damage",
+      "data": {
+        "source": "e1",
+        "amount": 10,
+        "hp_loss": 10,
+        "damage_kind": "direct"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e1",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 1,
+      "actor": "p3",
+      "kind": "turn_start",
+      "data": {
+        "turn": 1
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p3",
+      "kind": "turn_skipped",
+      "data": {
+        "reason": "surprise"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p3",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 1,
+      "actor": "p1",
+      "kind": "turn_start",
+      "data": {
+        "turn": 1
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p1",
+      "kind": "turn_skipped",
+      "data": {
+        "reason": "surprise"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p1",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 1,
+      "actor": "p0",
+      "kind": "turn_start",
+      "data": {
+        "turn": 1
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p0",
+      "kind": "turn_skipped",
+      "data": {
+        "reason": "surprise"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p0",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 1,
+      "actor": "e0",
+      "kind": "turn_start",
+      "data": {
+        "turn": 1
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e0",
+      "kind": "move",
+      "data": {
+        "position": [
+          85,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e0",
+      "kind": "move",
+      "data": {
+        "position": [
+          80,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e0",
+      "kind": "move",
+      "data": {
+        "position": [
+          75,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e0",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e0",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e0",
+      "kind": "attack",
+      "data": {
+        "target": "p2",
+        "weapon": "Shard Cannon",
+        "natural": 1,
+        "total": 6,
+        "cover": 0,
+        "hit": false,
+        "critical": false,
+        "position": [
+          30,
+          15,
+          0
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e0",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 1,
+      "actor": "e3",
+      "kind": "turn_start",
+      "data": {
+        "turn": 1
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e3",
+      "kind": "move",
+      "data": {
+        "position": [
+          85,
+          20,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e3",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e3",
+      "kind": "area",
+      "data": {
+        "name": "Fragmentation Rocket",
+        "point": [
+          5,
+          20,
+          0
+        ],
+        "roll": 7
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p1",
+      "kind": "save",
+      "data": {
+        "stat": "dex",
+        "dc": 13,
+        "natural": 15,
+        "total": 16,
+        "success": true
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p1",
+      "kind": "damage",
+      "data": {
+        "source": "e3",
+        "amount": 3,
+        "hp_loss": 3,
+        "damage_kind": "area"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p3",
+      "kind": "save",
+      "data": {
+        "stat": "dex",
+        "dc": 13,
+        "natural": 6,
+        "total": 13,
+        "success": true
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p3",
+      "kind": "damage",
+      "data": {
+        "source": "e3",
+        "amount": 3,
+        "hp_loss": 3,
+        "damage_kind": "area"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p3:companion",
+      "kind": "save",
+      "data": {
+        "stat": "dex",
+        "dc": 13,
+        "natural": 13,
+        "total": 17,
+        "success": true
+      }
+    },
+    {
+      "round": 1,
+      "actor": "p3:companion",
+      "kind": "damage",
+      "data": {
+        "source": "e3",
+        "amount": 3,
+        "hp_loss": 3,
+        "damage_kind": "area"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e3",
+      "kind": "spend",
+      "data": {
+        "timing": "bonus"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e3",
+      "kind": "reload",
+      "data": {
+        "weapon": "Fragmentation Rocket"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e3",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 1,
+      "actor": "e2",
+      "kind": "turn_start",
+      "data": {
+        "turn": 1
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e2",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e2",
+      "kind": "charge_started",
+      "data": {
+        "target": "p3:companion",
+        "name": "Prepared Shot"
+      }
+    },
+    {
+      "round": 1,
+      "actor": "e2",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "turn_start",
+      "data": {
+        "turn": 2
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "spend",
+      "data": {
+        "timing": "bonus"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "heal",
+      "data": {
+        "amount": 9,
+        "source": "p2"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "consumable",
+      "data": {
+        "name": "Bacta Patch"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "effect",
+      "data": {
+        "effect": "Steady Aim"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "ability",
+      "data": {
+        "name": "Steady Aim"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "attack",
+      "data": {
+        "target": "e2",
+        "weapon": "Blaster Pistol",
+        "natural": 11,
+        "total": 22,
+        "cover": 0,
+        "hit": true,
+        "critical": false,
+        "position": [
+          90,
+          15,
+          0
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e2",
+      "kind": "damage",
+      "data": {
+        "source": "p2",
+        "amount": 27,
+        "hp_loss": 11,
+        "damage_kind": "direct"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e2",
+      "kind": "concentration_broken",
+      "data": {
+        "reason": "unconscious"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e2",
+      "kind": "downed",
+      "data": {}
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "turn_start",
+      "data": {
+        "turn": 2
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "move",
+      "data": {
+        "position": [
+          75,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "move",
+      "data": {
+        "position": [
+          70,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "move",
+      "data": {
+        "position": [
+          65,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "move",
+      "data": {
+        "position": [
+          60,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "move",
+      "data": {
+        "position": [
+          55,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "move",
+      "data": {
+        "position": [
+          50,
+          15,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "attack",
+      "data": {
+        "target": "p2",
+        "weapon": "Shard Cannon",
+        "natural": 10,
+        "total": 15,
+        "cover": 0,
+        "hit": false,
+        "critical": false,
+        "position": [
+          30,
+          15,
+          0
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 2,
+      "actor": "p3",
+      "kind": "turn_start",
+      "data": {
+        "turn": 2
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p3",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p3",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p3",
+      "kind": "attack",
+      "data": {
+        "target": "e0",
+        "weapon": "Blaster Rifle",
+        "natural": 9,
+        "total": 16,
+        "cover": 0,
+        "hit": true,
+        "critical": false,
+        "position": [
+          75,
+          5,
+          0
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e0",
+      "kind": "damage",
+      "data": {
+        "source": "p3",
+        "amount": 8,
+        "hp_loss": 8,
+        "damage_kind": "direct"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p3",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p3",
+      "kind": "attack",
+      "data": {
+        "target": "e0",
+        "weapon": "Blaster Rifle",
+        "natural": 19,
+        "total": 26,
+        "cover": 0,
+        "hit": true,
+        "critical": false,
+        "position": [
+          75,
+          5,
+          0
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e0",
+      "kind": "damage",
+      "data": {
+        "source": "p3",
+        "amount": 5,
+        "hp_loss": 5,
+        "damage_kind": "direct"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p3",
+      "kind": "spend",
+      "data": {
+        "timing": "bonus"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p3",
+      "kind": "ability",
+      "data": {
+        "name": "Command Companion",
+        "target": "p3:companion"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p3:companion",
+      "kind": "turn_start",
+      "data": {
+        "turn": 1
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p3:companion",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 2,
+      "actor": "p3",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "turn_start",
+      "data": {
+        "turn": 2
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          10,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          15,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          20,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          25,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          30,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          35,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "ability",
+      "data": {
+        "name": "Force Lightning",
+        "target": "e1"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "force_attack",
+      "data": {
+        "target": "e1",
+        "natural": 5,
+        "total": 12,
+        "hit": false,
+        "critical": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "turn_start",
+      "data": {
+        "turn": 2
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "move",
+      "data": {
+        "position": [
+          10,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "move",
+      "data": {
+        "position": [
+          15,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "move",
+      "data": {
+        "position": [
+          20,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "move",
+      "data": {
+        "position": [
+          25,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "move",
+      "data": {
+        "position": [
+          30,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "move",
+      "data": {
+        "position": [
+          35,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "move",
+      "data": {
+        "position": [
+          40,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "move",
+      "data": {
+        "position": [
+          45,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "move",
+      "data": {
+        "position": [
+          50,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "move",
+      "data": {
+        "position": [
+          50,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "attack",
+      "data": {
+        "target": "e1",
+        "weapon": "Lightsaber",
+        "natural": 19,
+        "total": 27,
+        "cover": 0,
+        "hit": true,
+        "critical": false,
+        "position": [
+          50,
+          15,
+          0
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "damage",
+      "data": {
+        "source": "p0",
+        "amount": 8,
+        "hp_loss": 8,
+        "damage_kind": "direct"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "attack",
+      "data": {
+        "target": "e1",
+        "weapon": "Lightsaber",
+        "natural": 3,
+        "total": 11,
+        "cover": 0,
+        "hit": false,
+        "critical": false,
+        "position": [
+          50,
+          15,
+          0
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "spend",
+      "data": {
+        "timing": "bonus"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "attack",
+      "data": {
+        "target": "e1",
+        "weapon": "Lightsaber",
+        "natural": 19,
+        "total": 27,
+        "cover": 0,
+        "hit": true,
+        "critical": false,
+        "position": [
+          50,
+          15,
+          0
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "damage",
+      "data": {
+        "source": "p0",
+        "amount": 12,
+        "hp_loss": 10,
+        "damage_kind": "direct"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e1",
+      "kind": "downed",
+      "data": {}
+    },
+    {
+      "round": 2,
+      "actor": "p0",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 2,
+      "actor": "e0",
+      "kind": "turn_start",
+      "data": {
+        "turn": 2
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e0",
+      "kind": "move",
+      "data": {
+        "position": [
+          70,
+          5,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e0",
+      "kind": "move",
+      "data": {
+        "position": [
+          70,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e0",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e0",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e0",
+      "kind": "attack",
+      "data": {
+        "target": "p0",
+        "weapon": "Shard Cannon",
+        "natural": 9,
+        "total": 14,
+        "cover": 0,
+        "hit": false,
+        "critical": false,
+        "position": [
+          50,
+          10,
+          0
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e0",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 2,
+      "actor": "e3",
+      "kind": "turn_start",
+      "data": {
+        "turn": 2
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e3",
+      "kind": "move",
+      "data": {
+        "position": [
+          80,
+          20,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e3",
+      "kind": "move",
+      "data": {
+        "position": [
+          75,
+          20,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e3",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e3",
+      "kind": "area",
+      "data": {
+        "name": "Fragmentation Rocket",
+        "point": [
+          35,
+          10,
+          0
+        ],
+        "roll": 13
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "save",
+      "data": {
+        "stat": "dex",
+        "dc": 13,
+        "natural": 11,
+        "total": 12,
+        "success": false
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p1",
+      "kind": "damage",
+      "data": {
+        "source": "e3",
+        "amount": 13,
+        "hp_loss": 13,
+        "damage_kind": "area"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "save",
+      "data": {
+        "stat": "dex",
+        "dc": 13,
+        "natural": 19,
+        "total": 26,
+        "success": true
+      }
+    },
+    {
+      "round": 2,
+      "actor": "p2",
+      "kind": "damage",
+      "data": {
+        "source": "e3",
+        "amount": 6,
+        "hp_loss": 6,
+        "damage_kind": "area"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e3",
+      "kind": "spend",
+      "data": {
+        "timing": "bonus"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e3",
+      "kind": "reload",
+      "data": {
+        "weapon": "Fragmentation Rocket"
+      }
+    },
+    {
+      "round": 2,
+      "actor": "e3",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 3,
+      "actor": "p2",
+      "kind": "effect_expired",
+      "data": {
+        "effect": "Steady Aim"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p2",
+      "kind": "turn_start",
+      "data": {
+        "turn": 3
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p2",
+      "kind": "effect",
+      "data": {
+        "effect": "Steady Aim"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p2",
+      "kind": "ability",
+      "data": {
+        "name": "Steady Aim"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p2",
+      "kind": "spend",
+      "data": {
+        "timing": "bonus"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p2",
+      "kind": "ability",
+      "data": {
+        "name": "Targeting Visor",
+        "target": "e0"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p2",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p2",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p2",
+      "kind": "attack",
+      "data": {
+        "target": "e0",
+        "weapon": "Blaster Pistol",
+        "natural": 14,
+        "total": 25,
+        "cover": 0,
+        "hit": true,
+        "critical": false,
+        "position": [
+          70,
+          10,
+          0
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "actor": "e0",
+      "kind": "damage",
+      "data": {
+        "source": "p2",
+        "amount": 18,
+        "hp_loss": 5,
+        "damage_kind": "direct"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "e0",
+      "kind": "downed",
+      "data": {}
+    },
+    {
+      "round": 3,
+      "actor": "p2",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 3,
+      "actor": "p3",
+      "kind": "turn_start",
+      "data": {
+        "turn": 3
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p3",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p3",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p3",
+      "kind": "attack",
+      "data": {
+        "target": "e3",
+        "weapon": "Blaster Rifle",
+        "natural": 15,
+        "total": 22,
+        "cover": 4,
+        "hit": true,
+        "critical": false,
+        "position": [
+          75,
+          20,
+          0
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "actor": "e3",
+      "kind": "damage",
+      "data": {
+        "source": "p3",
+        "amount": 5,
+        "hp_loss": 5,
+        "damage_kind": "direct"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p3",
+      "kind": "spend",
+      "data": {
+        "timing": "attack"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p3",
+      "kind": "attack",
+      "data": {
+        "target": "e3",
+        "weapon": "Blaster Rifle",
+        "natural": 14,
+        "total": 21,
+        "cover": 4,
+        "hit": true,
+        "critical": false,
+        "position": [
+          75,
+          20,
+          0
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "actor": "e3",
+      "kind": "damage",
+      "data": {
+        "source": "p3",
+        "amount": 12,
+        "hp_loss": 12,
+        "damage_kind": "direct"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p3",
+      "kind": "spend",
+      "data": {
+        "timing": "bonus"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p3",
+      "kind": "ability",
+      "data": {
+        "name": "Command Companion",
+        "target": "p3:companion"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p3:companion",
+      "kind": "turn_start",
+      "data": {
+        "turn": 2
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p3:companion",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 3,
+      "actor": "p3",
+      "kind": "turn_end",
+      "data": {}
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "turn_start",
+      "data": {
+        "turn": 3
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "spend",
+      "data": {
+        "timing": "bonus"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "heal",
+      "data": {
+        "amount": 8,
+        "source": "p1"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "consumable",
+      "data": {
+        "name": "Bacta Patch"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          40,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          45,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          50,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          55,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          60,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "move",
+      "data": {
+        "position": [
+          65,
+          10,
+          0
+        ],
+        "forced": false
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "spend",
+      "data": {
+        "timing": "action"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "ability",
+      "data": {
+        "name": "Force Lightning",
+        "target": "e3"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "force_attack",
+      "data": {
+        "target": "e3",
+        "natural": 16,
+        "total": 23,
+        "hit": true,
+        "critical": false
+      }
+    },
+    {
+      "round": 3,
+      "actor": "e3",
+      "kind": "damage",
+      "data": {
+        "source": "p1",
+        "amount": 23,
+        "hp_loss": 3,
+        "damage_kind": "force"
+      }
+    },
+    {
+      "round": 3,
+      "actor": "e3",
+      "kind": "downed",
+      "data": {}
+    },
+    {
+      "round": 3,
+      "actor": "p1",
+      "kind": "turn_end",
+      "data": {}
+    }
+  ]
+}
