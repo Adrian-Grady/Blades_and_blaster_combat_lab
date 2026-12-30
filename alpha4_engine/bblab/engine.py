@@ -13,9 +13,16 @@ from . import force_extra as forcex
 from . import gadgets_extra as gx
 from . import talent_effects as te
 
+NEGATIVE_CONDITIONS = frozenset({
+    'Restrained', 'Grappled', 'Incapacitated', 'Blinded', 'Unconscious',
+    'Prone', 'Burning', 'Disoriented', 'Frozen', 'Slowed', 'Stunned',
+    'Frightened', 'Jammed', 'Pinned', 'Suppressed', 'Webbed', 'Demoralized',
+})
+
 class Engine:
-    def __init__(self,board,actors,dice=None,trace=True):
+    def __init__(self,board,actors,dice=None,trace=True,ruleset='v0.3.30'):
         veh.add_walkers(actors)
+        self.ruleset=ruleset
         self.board=board; self.actors={a.id:a for a in actors}; self.dice=dice or Dice(); self.round=0; self.current=None
         self.trace=trace; self.events=[]; self.metrics=Counter(); self.exposure=defaultdict(set); self.order=[];self.skipped=set();self.scheduled_artillery=[];self.delayed_blasts=[];self.smoke=[];self.fire_zones=[];self.force_context=False;self.initiative_scores={};self.acted_this_round=set();self.acted_round=0
         if len(self.actors)!=len(actors):raise ValueError('duplicate actor id')
@@ -26,7 +33,23 @@ class Engine:
         if self.trace:self.events.append(Event(self.round,a.id if isinstance(a,Actor) else a,kind,data))
     def allies(self,a):return [b for b in self.actors.values() if b.team==a.team and b.id!=a.id]
     def enemies(self,a):return [b for b in self.actors.values() if b.team!=a.team and b.active]
-    def can_react(self,a):return a.active and not (a.mounted_on and self.actors[a.mounted_on].name=='AT-RT') and (not a.pilot_id or veh.operational(self,a)) and self.current!=a.id and a.reaction and not a.has('Stunned') and not a.has('Frozen') and not a.has('No Reactions') and not a.has('Distracted') and not(a.surprised and 'Surprise immune' not in a.traits and self.round==1)
+    def can_react(self,a):return a.active and not (a.mounted_on and self.actors[a.mounted_on].name=='AT-RT') and (not a.pilot_id or veh.operational(self,a)) and self.current!=a.id and a.reaction and not a.has('Stunned') and not a.has('Frozen') and not a.has('Disoriented') and not a.has('No Reactions') and not a.has('Distracted') and not(a.surprised and 'Surprise immune' not in a.traits and self.round==1)
+    def beast_enraged(self,a):return self.ruleset=='v0.3.85' and 'Beast' in a.traits and a.active and a.hp<=a.max_hp//2
+    def target_ac(self,a,b,cover):
+        ac=b.effective_ac
+        if self.ruleset=='v0.3.85' and b.style=='Defense':
+            # v0.3.63: Defense grants +1 AC only while benefiting from physical Cover against the attacker.
+            ac-=1
+            if cover>0 and any(o.physical for o in self.board.cover_objects(a.pos,b.pos)):
+                ac+=1
+        if self.beast_enraged(b):
+            # v0.3.45: Beasts lose 2 AC at half HP or below.
+            ac-=2
+        return ac
+    def gadget_dc_bonus(self,a,b):
+        if self.ruleset=='v0.3.85' and a.style in ('Combined Arsenal','Gadgeteer') and b.id in a.weapon_damaged_this_turn:
+            return 2
+        return 0
     def react(self,a):
         if not self.can_react(a):raise IllegalAction('Reaction unavailable')
         a.reaction=False;self.emit('reaction',a)
@@ -75,12 +98,13 @@ class Engine:
         self.acted_this_round.add(a.id)
         self.current=a.id;a.turn+=1;self.expire(a,'start');ea.resolve_artillery(self,a);ex.resolve_thermal(self,a);a.reaction=True;a.style_used.clear();a.attacked_targets.clear();a.safe_move=0;a.moved=0;a.disengaged=False
         a.action_left=a.actions_per_turn;a.bonus_left=1;a.attacks_left=0;a.attack_weapon=None;a.move_left=max(0,a.speed-(10 if a.has('Suppressed') else 0))
+        a.weapon_damaged_this_turn.clear()
         if a.has('Frozen') or a.has('Restrained') or a.has('Webbed') or a.has('Immobilized') or a.has('Anchored'):a.move_left=0
         if a.has('Pinned') or a.has('Burdened'):a.move_left//=2
         if a.has('Tethered'):a.move_left=max(0,a.move_left-15)
         a.uses.pop('gadget_first',None);a.uses.pop('synergy_credit',None)
         a.took_damage=False
-        if a.has('Slowed'):a.bonus_left=0
+        if a.has('Slowed') or a.has('Disoriented'):a.bonus_left=0
         for key in list(self.exposure):
             if key[1]==a.id:del self.exposure[key]
         self.remember(a);self.emit('turn_start',a,turn=a.turn)
@@ -120,7 +144,8 @@ class Engine:
         return True
     def unrelenting(self,a):
         if 'Unrelenting' in a.traits:
-            for k in ['Stunned','Confused']:a.effects.pop(k,None)
+            keys=['Stunned'] if self.ruleset=='v0.3.85' else ['Stunned','Confused']
+            for k in keys:a.effects.pop(k,None)
             self.effect(a,'Unrelenting immunity',phase='end')
     def skip(self,a,why):
         a.action_left=a.bonus_left=a.move_left=a.attacks_left=0
@@ -138,8 +163,11 @@ class Engine:
     def spend(self,a,timing):
         self.require_turn(a)
         attr={'action':'action_left','bonus':'bonus_left','attack':'attacks_left'}[timing]
-        if getattr(a,attr)<=0 or (timing=='bonus' and a.has('Slowed')):raise IllegalAction(f'No {timing} available')
-        setattr(a,attr,getattr(a,attr)-1);self.emit('spend',a,timing=timing)
+        if getattr(a,attr)<=0 or (timing=='bonus' and (a.has('Slowed') or a.has('Disoriented'))):raise IllegalAction(f'No {timing} available')
+        if timing=='action' and a.has('Disoriented') and a.moved>0:raise IllegalAction('Disoriented: cannot both move and take an Action')
+        setattr(a,attr,getattr(a,attr)-1)
+        if timing=='action' and a.has('Disoriented'):a.move_left=0
+        self.emit('spend',a,timing=timing)
     def open_attack(self,a,w):
         if a.attacks_left:raise IllegalAction('finish existing Attack action')
         self.spend(a,'action');a.attacks_left=w.attacks if w.attacks is not None else a.attacks;a.attack_weapon=w.name
@@ -174,6 +202,7 @@ class Engine:
                 f=self.actors.get(a.effects['Frightened'].source)
                 if f and self.board.visible(a.pos,f.pos) and distance(q,f.pos)<distance(a.pos,f.pos):raise IllegalAction('frightened movement')
             if not forced and (a.has('Frozen') or a.has('Restrained') or a.has('Webbed') or a.has('Immobilized') or a.has('Anchored') or cost>a.move_left):raise IllegalAction('movement exhausted')
+            if not forced and a.has('Disoriented'):a.action_left=0
             safe=forced or a.disengaged or a.safe_move>=5 or (a.subclass in prog.INQUISITORS and a.level>=14)
             if not safe:
                 for b in self.enemies(a):
@@ -412,14 +441,16 @@ class Engine:
         if 'Imperial' in a.traits and any('Vehicle' in x.traits and veh.operational(self,x) and distance(a.pos,x.pos)<=15 for x in self.allies(a)):bonus+=1
         if b.has('Prone') and not w.ranged:adv=True
         if 'Stationary Accuracy' in a.traits and w.ranged and a.moved==0 and self.current==a.id:bonus+=1
+        if self.beast_enraged(a):bonus+=2
         if b.turn==0 and ('Opening Advantage' in a.traits or (self.round==1 and ('Rebel Ambush' in a.traits or 'SpecForce Ambush' in a.traits))):adv=True
         for guard in self.allies(b):
             if guard.name=='MagnaGuard' and distance(guard.pos,b.pos)<=5 and self.can_react(guard):
                 self.react(guard);dis=True;break
         if b.has('Stunned') and 'Boss' in b.traits:adv=True
         if a.name in ('Clone Heavy Gunner','Heavy Stormtrooper','Rebel Heavy Gunner') and not self.save(b,'wis',14):self.effect(b,'Pinned',b,1,'end',a)
-        n=self.dice.d20(adv,dis);total=n+bonus;total=ea.override(self,a,b,total,b.effective_ac+cover+meditation_ac,n);crit_range=(min(w.crit,19) if sharpshooter_aim else w.crit)-(1 if a.style=='Flanker' and b.size=='Medium' and not max(self.board.cover(a.pos,p),b.mount_cover if b.mounted_on else 0) else 0)-(1 if a.subclass=='Marauder' and a.has('Channel Hatred') else 0)-(1 if a.subclass in prog.SITH and a.level>=11 else 0)
-        hit=(b.has('Stunned') and 'Boss' not in b.traits) or n==20 or (n!=1 and total>=b.effective_ac+cover+meditation_ac)
+        eff_ac=self.target_ac(a,b,cover)
+        n=self.dice.d20(adv,dis);total=n+bonus;total=ea.override(self,a,b,total,eff_ac+cover+meditation_ac,n);crit_range=(min(w.crit,19) if sharpshooter_aim else w.crit)-(1 if a.style=='Flanker' and b.size=='Medium' and not max(self.board.cover(a.pos,p),b.mount_cover if b.mounted_on else 0) else 0)-(1 if a.subclass=='Marauder' and a.has('Channel Hatred') else 0)-(1 if a.subclass in prog.SITH and a.level>=11 else 0)
+        hit=(b.has('Stunned') and 'Boss' not in b.traits) or n==20 or (n!=1 and total>=eff_ac+cover+meditation_ac)
         if hit and ex.dodge(self,a,b,w,total,cover,n):hit=False
         crit=hit and n>=crit_range-int(a.has('Marauder critical')) and not ('juggernaut-t3-a' in b.build_talents and b.has('Channel Hatred')); damage=0
         self.emit('attack',a,target=b.id,weapon=w.name,natural=n,total=total,cover=cover,hit=hit,critical=crit,position=p)
@@ -429,7 +460,7 @@ class Engine:
             if b.stance=='Djem So':self.effect(b,'Djem So',b,1,'end')
             return AttackResult(False,False,0,n,total,cover,p)
         if not hit and saber and a.stance=='Vapaad' and self.current==a.id and a.reaction and a.uses.get('vapaad_round')!=self.round:
-            a.reaction=False;a.uses['vapaad_round']=self.round;self.emit('reaction',a);n=self.dice.d20(adv,dis);total=n+bonus;hit=(n==20 or n!=1 and total>=b.effective_ac+cover+meditation_ac);crit=hit and n>=crit_range
+            a.reaction=False;a.uses['vapaad_round']=self.round;self.emit('reaction',a);n=self.dice.d20(adv,dis);total=n+bonus;hit=(n==20 or n!=1 and total>=eff_ac+cover+meditation_ac);crit=hit and n>=crit_range
             self.emit('reroll',a,natural=n,total=total,hit=hit)
         if not hit:
             if b.stance=='Djem So':self.effect(b,'Djem So',b,1,'end')
@@ -459,14 +490,17 @@ class Engine:
             if ally.style=='Bodyguard' and distance(ally.pos,b.pos)<=5 and self.can_react(ally) and damage>0:
                 self.react(ally);reduction=min(damage,self.dice.roll(6)+ally.pb);damage-=reduction;self.metrics['prevented_damage']+=reduction;break
         if a.has('Dark Infusion'):damage+=2
+        if self.beast_enraged(a):damage+=2
+        if self.ruleset=='v0.3.85' and 'Dirty Fighter' in a.traits and any(k in NEGATIVE_CONDITIONS for k in b.effects):damage+=2
         if b.has('Dread Mark:'+a.id) and 'dread_mark' not in a.style_used:damage+=Damage(1,6).roll(self.dice,crit);a.style_used.add('dread_mark')
         if 'heavy-payload' in w.mods and 'Vehicle' in b.traits:damage+=Damage(1,8).roll(self.dice,crit)
         damage=int(damage*damage_scale)
         if {'ion-converter','ionized-edge'} & w.mods and ('Droid' in b.traits or b.shields):
             ion=Damage(1,6).roll(self.dice,crit);damage+=ion if 'Droid' in b.traits else min(ion,max(0,b.shields-damage))
         if 'shield-dispersal' in w.mods and 0<b.shields<damage:damage+=min(damage-b.shields,b.shields)
-        was_active=b.active
-        self.hurt(b,forcex.absorb(self,b,w,damage),a,nonlethal=nonlethal)
+        was_active=b.active;prev_shields=b.shields;prev_temp=b.temp_hp
+        dealt=self.hurt(b,forcex.absorb(self,b,w,damage),a,nonlethal=nonlethal)
+        if (dealt>0 or b.shields<prev_shields or b.temp_hp<prev_temp) and self.current==a.id:a.weapon_damaged_this_turn.add(b.id)
         if a.subclass in ('Commando','Vanguard') and a.level>=14 and b.active:self.effect(b,'Holo-Targeting:'+a.id,a,1,'start',a)
         if was_active and not b.active and a.subclass in prog.SITH and a.level>=14:a.resources['Rage']=min(8*a.scores['con'],a.resources.get('Rage',0)+40)
         if nonlethal and not b.active and 'containment-emitter' in w.mods:b.recovery_due=1200

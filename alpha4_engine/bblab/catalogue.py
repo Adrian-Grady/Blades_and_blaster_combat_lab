@@ -4,8 +4,8 @@ from pathlib import Path
 from dataclasses import replace
 from .model import Actor,Weapon,Damage
 DATA=Path(__file__).resolve().parent.parent/'data'
-ENEMIES=json.loads((DATA/'enemies_v0330.json').read_text())
-CLASSES=json.loads((DATA/'class_rules_v0330.json').read_text())
+ENEMIES=json.loads((DATA/'enemies_v0385.json').read_text(encoding='utf-8')) if (DATA/'enemies_v0385.json').exists() else json.loads((DATA/'enemies_v0330.json').read_text(encoding='utf-8'))
+CLASSES=json.loads((DATA/'class_rules_v0330.json').read_text(encoding='utf-8'))
 STATS=('str','dex','con','int','wis','cha')
 TAGS=('High Recoil','Loading','Vibrocutter','Electrified','Melting','Double Strike','Two-Handed','Finesse','Light','Luminous','Stun Rounds')
 

@@ -10,10 +10,18 @@ import json,csv,re
 from dataclasses import replace,asdict
 
 PARTIES={'mixed':('Guardian','Commando','Operative','Sage'),'mobile':('Sentinel','Marauder','Sniper','Powertech'),'defensive':('Vanguard','Juggernaut','Guardian','Mercenary'),'alternate':('Shadow','Gunslinger','Scoundrel','Sorcerer'),'companion':('Alchemist','Powertech','Sage','Vanguard')}
-ROSTERS={'clones':[('Clone Trooper',None)]*5,'droids':[('B1 Battle Droid',None)]*7+[('B2 Super Battle Droid',None)]*2,'imperials':[('Stormtrooper',None)]*5,'rebels':[('Rebel Ambusher',None)]*2+[('Rebel Marksman',None),('Rebel Grenadier',None)],'specforce':[('Rebel SpecForce Operative',s) for s in ('Infiltrator','Sniper','Demolitionist','Commander')], 'commando':[('Clone Commando',None)]*4,'walker':[('AT-ST',None),('Stormtrooper',None)],'artillery':[('AT-DT',None),('Stormtrooper',None)]}
+ROSTERS={'clones':[('Clone Trooper',None)]*5,'droids':[('B1 Battle Droid',None)]*7+[('B2 Super Battle Droid',None)]*2,'imperials':[('Stormtrooper',None)]*5,'rebels':[('Rebel Ambusher',None)]*2+[('Rebel Marksman',None),('Rebel Grenadier',None)],'specforce':[('Rebel SpecForce Operative',s) for s in ('Infiltrator','Sniper','Demolitionist','Commander')], 'commando':[('Clone Commando',None)]*4,'walker':[('AT-ST',None),('Stormtrooper',None)],'artillery':[('AT-DT',None),('Stormtrooper',None)],'beasts':[('Womp Rat',None)]*3+[('Gorger',None)]*2+[('Nydak',None)],'criminals':[('Gangster',None)]*3+[('Tagger',None),('Smasher',None)],'security':[('Security Guard',None)]*3+[('Patrol Droid',None),('Riot Officer',None)]}
 LEVELS=json.loads((DATA/'builds.json').read_text())
-EP={e['name']:e['encounterPoints'] for e in ENEMIES}
+EP={e['name']:e.get('encounterPoints',0) or 0 for e in ENEMIES}
 BY_ID={e['id']:e['name'] for e in ENEMIES}
+
+def ep_contribution(level):
+    """Canonical v0.3.31+ Standard EP contribution of one character at level 1-18."""
+    return 5 * level + 0.25 * max(0, level - 5) * (level - 18)
+
+def calculate_ep_budget(levels, percent=100):
+    """Sum individual contributions, apply difficulty percent, then round down once."""
+    return int(sum(ep_contribution(lvl) for lvl in levels) * percent // 100)
 
 def maps(name):
     def obs(id,cells,threshold=20,cover=4,wall=False,height=5):return Terrain(id,frozenset(cells),threshold,cover,wall,True,height=height,damaged_blocks_sight=False if wall else None,damaged_blocks_move=False if wall else None)
@@ -28,11 +36,19 @@ def maps(name):
 
 def spawn(board,n,team):
     x=5 if team=='pc' else board.width-10
+    rows=max(1, board.height//5-2)
+    step_x=5 if team=='pc' else -5
     points=[]
-    for i in range(n):
-        q=board.point(x+(5 if team=='pc' else -5)*(i//(board.height//5-2)),5+5*(i%(board.height//5-2)))
-        if not board.passable(q):raise ValueError('spawn overlaps terrain')
-        points.append(q)
+    i=0
+    while len(points)<n:
+        px=x+step_x*(i//rows)
+        py=5+5*(i%rows)
+        i+=1
+        if not (0<=px<board.width and 0<=py<board.height):
+            raise ValueError('not enough room to spawn team on this map')
+        q=board.point(px,py)
+        if board.passable(q):
+            points.append(q)
     return points
 
 def level_proxy(sub,uid,pos,level):
@@ -81,8 +97,8 @@ class Objective:
         if at_end and e.round>=self.rounds:return 'timeout'
         return None
 
-def run(board,actors,seed=1,objective=None,mode='competent',enemy_mode='competent',trace=False):
-    objective=objective or Objective();e=Engine(board,actors,Dice(seed),trace=trace);policies={'pc':Policy(mode),'enemy':Policy(enemy_mode)};e.initiative();outcome=None
+def run(board,actors,seed=1,objective=None,mode='competent',enemy_mode='competent',trace=False,ruleset='v0.3.30'):
+    objective=objective or Objective();e=Engine(board,actors,Dice(seed),trace=trace,ruleset=ruleset);policies={'pc':Policy(mode),'enemy':Policy(enemy_mode)};e.initiative();outcome=None
     for r in range(1,objective.rounds+1):
         e.round=r
         from .force_extra import round_start
@@ -106,7 +122,7 @@ def run(board,actors,seed=1,objective=None,mode='competent',enemy_mode='competen
     row={'seed':seed,'outcome':outcome or 'timeout','rounds':e.round,'hp_remaining':sum(a.hp for a in pcs),'hp_max':sum(a.max_hp for a in pcs),'any_down':int(any(a.downed_count for a in pcs)),'downed':sum(a.downed_count for a in pcs),'deaths':sum(a.dead for a in pcs),'attacks':e.metrics['attack'],'terrain_stages':e.metrics['terrain_stages'],'reactions':e.metrics['reaction'],'hp_damage_to_enemies':e.metrics['hp_damage:pc'],'hp_damage_to_pcs':e.metrics['hp_damage:enemy'],'healing':e.metrics['healing_hp'],'consumables':e.metrics['consumable'],'charges_started':e.metrics['charge_started'],'charges_released':e.metrics['charge_released'],'concentration_broken':e.metrics['concentration_broken'],'prevented_damage':e.metrics['prevented_damage'],'skipped_turns':e.metrics['turn_skipped'],'ability_uses':e.metrics['ability'],'fp_spent':e.metrics['resource:FP'],'ec_spent':e.metrics['resource:EC'],'energy_spent':e.metrics['resource:Energy'],'companion_deaths':sum(a.dead for a in actors if a.owner),'deflections':e.metrics['deflect']}
     return row,e
 
-def scenario(party='mixed',roster='clones',map_name='cover',surprise=False,level=None,seed=1,mode='competent',objective_kind='clear',trace=False,profile_kind='legacy',approach='generalist'):
+def scenario(party='mixed',roster='clones',map_name='cover',surprise=False,level=None,seed=1,mode='competent',objective_kind='clear',trace=False,profile_kind='legacy',approach='generalist',ruleset='v0.3.30'):
     board=maps(map_name);subs=PARTIES[party];ro=ROSTERS[roster] if level is None else legacy_roster(roster,level)
     if level is not None and profile_kind=='source':
         from .builds import profile
@@ -119,5 +135,42 @@ def scenario(party='mixed',roster='clones',map_name='cover',surprise=False,level
     for a in actors:a.surprised=surprise
     actors += [enemy(n,f'e{i}',p,s) for i,((n,s),p) in enumerate(zip(ro,spawn(board,len(ro),'enemy')))]
     dest=board.point(board.width-15,board.height//10*5) if objective_kind=='extract' else board.point(15,15)
-    result,e=run(board,actors,seed,Objective(objective_kind,12,dest),mode,trace=trace)
-    return {'party':party,'roster':roster,'map':map_name,'surprise':surprise,'level':level or 5,'profile':'pregen_partial' if level is None else 'source_stat_partial' if profile_kind=='source' else 'legacy_proxy_partial','mode':mode,'objective':objective_kind,'ep':sum(EP[n] for n,s in ro),**result},e
+    result,e=run(board,actors,seed,Objective(objective_kind,12,dest),mode,trace=trace,ruleset=ruleset)
+    return {'party':party,'roster':roster,'map':map_name,'surprise':surprise,'level':level or 5,'profile':'pregen_partial' if level is None else 'source_stat_partial' if profile_kind=='source' else 'legacy_proxy_partial','mode':mode,'objective':objective_kind,'ruleset':ruleset,'ep':sum(EP[n] for n,s in ro),**result},e
+
+def custom_scenario(party_specs,enemy_specs,map_name='cover',surprise=False,seed=1,mode='competent',enemy_mode='competent',objective_kind='clear',max_rounds=12,profile_kind='source',trace=False,ruleset='v0.3.85'):
+    """Run a custom trial from explicit PC and enemy lists.
+    party_specs: list of (subclass, level, approach) tuples
+    enemy_specs: list of (enemy_name_or_id, count, specialization_or_none) tuples
+    """
+    board=maps(map_name)
+    pc_positions=spawn(board,len(party_specs),'pc')
+    actors=[]
+    levels=[]
+    for i,((sub,lvl,approach),pos) in enumerate(zip(party_specs,pc_positions)):
+        levels.append(lvl)
+        if profile_kind=='source':
+            from .builds import profile
+            a=profile(sub,f'p{i}',pos,lvl,approach)[0]
+        elif lvl==5 and profile_kind=='pregen':
+            a=pregen(sub,f'p{i}',pos)
+        else:
+            a=level_proxy(sub,f'p{i}',pos,lvl)
+        a.surprised=surprise
+        actors.append(a)
+    if profile_kind in ('pregen','source'):
+        from .companions import add
+        add(actors,board)
+    expanded=[]
+    for name,count,spec in enemy_specs:
+        canonical=BY_ID.get(name,name)
+        for _ in range(int(count)):
+            expanded.append((canonical,spec))
+    foe_positions=spawn(board,len(expanded),'enemy')
+    for i,((name,spec),pos) in enumerate(zip(expanded,foe_positions)):
+        actors.append(enemy(name,f'e{i}',pos,spec))
+    dest=board.point(board.width-15,board.height//10*5) if objective_kind=='extract' else board.point(15,15)
+    result,e=run(board,actors,seed,Objective(objective_kind,max_rounds,dest),mode=mode,enemy_mode=enemy_mode,trace=trace,ruleset=ruleset)
+    budget=calculate_ep_budget(levels,100)
+    spent=sum(EP.get(n,0) for n,_ in expanded)
+    return {'party':'custom','roster':'custom','map':map_name,'surprise':surprise,'level':round(sum(levels)/len(levels),1) if levels else 0,'profile':profile_kind,'mode':mode,'enemy_mode':enemy_mode,'objective':objective_kind,'ruleset':ruleset,'ep':spent,'ep_budget':budget,**result},e

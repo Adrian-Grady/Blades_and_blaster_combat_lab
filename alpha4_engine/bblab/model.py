@@ -68,7 +68,7 @@ class Actor:
     turn:int=0; action_left:int=0; bonus_left:int=0; reaction:bool=True; move_left:int=0
     attacks_left:int=0; attack_weapon:Optional[str]=None; moved:int=0; disengaged:bool=False
     style_used:set[str]=field(default_factory=set); safe_move:int=0; surprised:bool=False
-    faced:tuple[int,int]=(1,0); downed_count:int=0; attacked_targets:set[str]=field(default_factory=set); resistances:set[str]=field(default_factory=set); immunities:set[str]=field(default_factory=set); weapon_jams:set[str]=field(default_factory=set); recovery_due:Optional[int]=None
+    faced:tuple[int,int]=(1,0); downed_count:int=0; attacked_targets:set[str]=field(default_factory=set); weapon_damaged_this_turn:set[str]=field(default_factory=set); resistances:set[str]=field(default_factory=set); immunities:set[str]=field(default_factory=set); weapon_jams:set[str]=field(default_factory=set); recovery_due:Optional[int]=None
     def __post_init__(self):
         if self.hp is None:self.hp=self.max_hp
         for w in self.weapons:
