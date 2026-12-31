@@ -245,7 +245,7 @@ def run_day_route(
         foes = [enemy(n, f"e{j}", p, s) for j, ((n, s), p) in enumerate(zip(expanded, foe_positions))]
 
         dest = board.point(board.width - 15, board.height // 10 * 5) if stage.objective == "extract" else board.point(15, 15)
-        want_trace = trace_last and (idx == len(stages) - 1)
+        want_trace = trace_last
         row, eng = run(
             board,
             pcs + companions + foes,
@@ -253,13 +253,14 @@ def run_day_route(
             objective=Objective(stage.objective, stage.max_rounds, dest),
             mode=mode,
             enemy_mode=enemy_mode,
-            trace=want_trace or trace_last,
+            trace=want_trace,
             ruleset=ruleset,
         )
         last_eng = eng
         res_snap = _snapshot_resources(pcs)
         hp_max = row["hp_max"]
         stage_seed = row["seed"]
+        actor_names = {a.id: a.name for a in eng.actors.values()}
         stage_row = {
             **row,
             **res_snap,
@@ -276,6 +277,11 @@ def run_day_route(
             "roster_summary": roster_summary,
             "notes": "; ".join(gen_notes),
             "hp_pct": (row["hp_remaining"] / hp_max * 100.0) if hp_max else 0.0,
+            "_actor_names": actor_names,
+            "_events": [
+                {"round": ev.round, "actor": ev.actor, "kind": ev.kind, "data": ev.data}
+                for ev in eng.events
+            ] if want_trace else [],
         }
         stage_rows.append(stage_row)
         if row["outcome"] != "success":

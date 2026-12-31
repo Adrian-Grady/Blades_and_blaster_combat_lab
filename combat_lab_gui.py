@@ -96,6 +96,9 @@ class CombatLabApp(tk.Tk):
         self._day_stages: list[dict] = []
         self._day_stage_count = 0
         self._last_events: list[dict] = []
+        self._last_actor_names: dict[str, str] = {}
+        self._breakdown_seed_map: dict[str, int] = {}
+        self._breakdown_stages: list[dict] = []
         self._sort_reverse: dict[str, bool] = {}
 
         # Custom builder state
@@ -200,15 +203,18 @@ class CombatLabApp(tk.Tk):
 
         results_tab = ttk.Frame(self._right_tabs, padding=8)
         day_res_tab = ttk.Frame(self._right_tabs, padding=8)
+        day_bd_tab = ttk.Frame(self._right_tabs, padding=8)
         trace_tab = ttk.Frame(self._right_tabs, padding=8)
         notes_tab = ttk.Frame(self._right_tabs, padding=12)
         self._right_tabs.add(results_tab, text="Single-Encounter Results")
         self._right_tabs.add(day_res_tab, text="Day Attrition")
+        self._right_tabs.add(day_bd_tab, text="Day Breakdown")
         self._right_tabs.add(trace_tab, text="Last Trial Event Trace")
         self._right_tabs.add(notes_tab, text="Rules & Data Source")
 
         self._build_results_tab(results_tab)
         self._build_day_results_tab(day_res_tab)
+        self._build_day_breakdown_tab(day_bd_tab)
         self._build_trace_tab(trace_tab)
         self._build_notes_tab(notes_tab)
 
@@ -493,15 +499,87 @@ class CombatLabApp(tk.Tk):
         self.day_tree.configure(yscrollcommand=ysb.set)
         self.day_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         ysb.pack(side=tk.RIGHT, fill=tk.Y)
+        self.day_tree.bind("<Double-1>", lambda _e: self._right_tabs.select(2))
+
+    def _build_day_breakdown_tab(self, parent: ttk.Frame) -> None:
+        top = ttk.Frame(parent)
+        top.pack(fill=tk.X, pady=(0, 6))
+        ttk.Label(top, text="Run Seed:").pack(side=tk.LEFT)
+        self.var_bd_seed = tk.StringVar()
+        self.cb_bd_seed = ttk.Combobox(top, textvariable=self.var_bd_seed, state="readonly", width=36)
+        self.cb_bd_seed.pack(side=tk.LEFT, padx=(6, 12))
+        self.cb_bd_seed.bind("<<ComboboxSelected>>", lambda _e: self._render_day_breakdown_seed())
+        ttk.Label(top, text="Click any fight row to view its turn-by-turn log below.", foreground="#555555").pack(side=tk.LEFT)
+
+        split = ttk.Panedwindow(parent, orient=tk.VERTICAL)
+        split.pack(fill=tk.BOTH, expand=True)
+
+        top_pane = ttk.LabelFrame(split, text="Fight-by-Fight Composition & Resources", padding=4)
+        bot_pane = ttk.LabelFrame(split, text="Turn-by-Turn Log (Selected Fight)", padding=4)
+        split.add(top_pane, weight=1)
+        split.add(bot_pane, weight=2)
+
+        bcols = ("stg", "source", "ep", "comp", "outcome", "rds", "hp", "downs", "deaths", "fp", "ec", "bacta", "sup")
+        bheads = {
+            "stg": "Stg", "source": "Faction / Rest", "ep": "EP", "comp": "Actual Composition",
+            "outcome": "Outcome", "rds": "Rds", "hp": "HP Left", "downs": "Dns",
+            "deaths": "Dth", "fp": "FP", "ec": "EC", "bacta": "Bac", "sup": "Sup",
+        }
+        bw = {"stg": 36, "source": 115, "ep": 62, "comp": 265, "outcome": 66, "rds": 38, "hp": 68, "downs": 38, "deaths": 38, "fp": 36, "ec": 36, "bacta": 36, "sup": 36}
+        tw = ttk.Frame(top_pane)
+        tw.pack(fill=tk.BOTH, expand=True)
+        self.bd_tree = ttk.Treeview(tw, columns=bcols, show="headings", height=6)
+        for c in bcols:
+            self.bd_tree.heading(c, text=bheads[c])
+            self.bd_tree.column(c, width=bw[c], anchor="w" if c in ("source", "comp") else "center")
+        ysb1 = ttk.Scrollbar(tw, orient=tk.VERTICAL, command=self.bd_tree.yview)
+        xsb1 = ttk.Scrollbar(tw, orient=tk.HORIZONTAL, command=self.bd_tree.xview)
+        self.bd_tree.configure(yscrollcommand=ysb1.set, xscrollcommand=xsb1.set)
+        self.bd_tree.grid(row=0, column=0, sticky="nsew")
+        ysb1.grid(row=0, column=1, sticky="ns")
+        xsb1.grid(row=1, column=0, sticky="ew")
+        tw.rowconfigure(0, weight=1)
+        tw.columnconfigure(0, weight=1)
+        self.bd_tree.bind("<<TreeviewSelect>>", lambda _e: self._on_bd_select())
+
+        fbar = ttk.Frame(bot_pane)
+        fbar.pack(fill=tk.X, pady=(0, 4))
+        ttk.Label(fbar, text="Actor:").pack(side=tk.LEFT)
+        self.var_bd_actor = tk.StringVar(value="ALL")
+        self.cb_bd_actor = ttk.Combobox(fbar, textvariable=self.var_bd_actor, values=["ALL"], state="readonly", width=22)
+        self.cb_bd_actor.pack(side=tk.LEFT, padx=(4, 10))
+        self.cb_bd_actor.bind("<<ComboboxSelected>>", lambda _e: self._render_bd_log())
+        ttk.Label(fbar, text="Kind:").pack(side=tk.LEFT)
+        self.var_bd_kind = tk.StringVar(value="ALL")
+        self.cb_bd_kind = ttk.Combobox(fbar, textvariable=self.var_bd_kind, values=["ALL"], state="readonly", width=18)
+        self.cb_bd_kind.pack(side=tk.LEFT, padx=(4, 10))
+        self.cb_bd_kind.bind("<<ComboboxSelected>>", lambda _e: self._render_bd_log())
+        self.var_bd_compact = tk.BooleanVar(value=True)
+        ttk.Checkbutton(fbar, text="Hide bookkeeping (spend/turn_end)", variable=self.var_bd_compact, command=self._render_bd_log).pack(side=tk.LEFT)
+
+        lw = ttk.Frame(bot_pane)
+        lw.pack(fill=tk.BOTH, expand=True)
+        self.txt_bd_log = tk.Text(lw, wrap=tk.WORD, font=("Consolas", 9), state=tk.DISABLED)
+        ysb2 = ttk.Scrollbar(lw, orient=tk.VERTICAL, command=self.txt_bd_log.yview)
+        self.txt_bd_log.configure(yscrollcommand=ysb2.set)
+        self.txt_bd_log.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        ysb2.pack(side=tk.RIGHT, fill=tk.Y)
 
     def _build_trace_tab(self, parent: ttk.Frame) -> None:
         top = ttk.Frame(parent)
         top.pack(fill=tk.X, pady=(0, 6))
-        ttk.Label(top, text="Filter event kind:").pack(side=tk.LEFT)
+        ttk.Label(top, text="Kind:").pack(side=tk.LEFT)
         self.var_trace_filter = tk.StringVar(value="ALL")
-        self.cb_trace_filter = ttk.Combobox(top, textvariable=self.var_trace_filter, values=["ALL"], state="readonly", width=22)
-        self.cb_trace_filter.pack(side=tk.LEFT, padx=(6, 0))
+        self.cb_trace_filter = ttk.Combobox(top, textvariable=self.var_trace_filter, values=["ALL"], state="readonly", width=18)
+        self.cb_trace_filter.pack(side=tk.LEFT, padx=(4, 10))
         self.cb_trace_filter.bind("<<ComboboxSelected>>", lambda _e: self._render_trace())
+        ttk.Label(top, text="Actor:").pack(side=tk.LEFT)
+        self.var_trace_actor = tk.StringVar(value="ALL")
+        self.cb_trace_actor = ttk.Combobox(top, textvariable=self.var_trace_actor, values=["ALL"], state="readonly", width=22)
+        self.cb_trace_actor.pack(side=tk.LEFT, padx=(4, 10))
+        self.cb_trace_actor.bind("<<ComboboxSelected>>", lambda _e: self._render_trace())
+        self.var_trace_readable = tk.BooleanVar(value=True)
+        ttk.Checkbutton(top, text="Readable Turn-by-Turn", variable=self.var_trace_readable, command=self._render_trace).pack(side=tk.LEFT)
 
         wrap = ttk.Frame(parent)
         wrap.pack(fill=tk.BOTH, expand=True)
@@ -905,6 +983,7 @@ class CombatLabApp(tk.Tk):
 
         self._cancel_event.clear()
         self._last_events = []
+        self._last_actor_names = {}
         self.btn_run.configure(state=tk.DISABLED)
         self.btn_stop.configure(state=tk.NORMAL)
         self.btn_export_trace.configure(state=tk.DISABLED)
@@ -940,6 +1019,7 @@ class CombatLabApp(tk.Tk):
         day_routes: list[dict] = []
         day_stages: list[dict] = []
         last_events: list[dict] = []
+        last_actor_names: dict[str, str] = {}
         err: str | None = None
 
         try:
@@ -948,6 +1028,7 @@ class CombatLabApp(tk.Tk):
                     break
                 seed = cfg["start_seed"] + i
                 want_trace = i == cfg["trials"] - 1
+                want_day_trace = cfg["trials"] <= 50 or i < 25 or want_trace
 
                 if cfg["tab_idx"] == 2:
                     rs, srows, eng = run_day_route(
@@ -958,12 +1039,13 @@ class CombatLabApp(tk.Tk):
                         enemy_mode=cfg["enemy_ai"],
                         profile_kind="source",
                         ruleset=cfg["ruleset"],
-                        trace_last=want_trace,
+                        trace_last=want_day_trace,
                     )
                     day_routes.append(rs)
                     day_stages.extend(srows)
                     if want_trace and eng is not None:
                         last_events = [asdict(ev) for ev in eng.events]
+                        last_actor_names = {a.id: a.name for a in eng.actors.values()}
                     elapsed = time.perf_counter() - t0
                     self.after(0, self._on_progress_day, len(day_routes), cfg["trials"], elapsed)
                 elif cfg["tab_idx"] == 1:
@@ -984,6 +1066,7 @@ class CombatLabApp(tk.Tk):
                     rows.append(row)
                     if want_trace:
                         last_events = [asdict(ev) for ev in eng.events]
+                        last_actor_names = {a.id: a.name for a in eng.actors.values()}
                     elapsed = time.perf_counter() - t0
                     self.after(0, self._on_progress, len(rows), cfg["trials"], elapsed, row)
                 else:
@@ -1004,6 +1087,7 @@ class CombatLabApp(tk.Tk):
                     rows.append(row)
                     if want_trace:
                         last_events = [asdict(ev) for ev in eng.events]
+                        last_actor_names = {a.id: a.name for a in eng.actors.values()}
                     elapsed = time.perf_counter() - t0
                     self.after(0, self._on_progress, len(rows), cfg["trials"], elapsed, row)
         except Exception as exc:  # noqa: BLE001
@@ -1019,6 +1103,7 @@ class CombatLabApp(tk.Tk):
             day_stages,
             cfg["stages"],
             last_events,
+            last_actor_names,
             elapsed,
             err,
             self._cancel_event.is_set(),
@@ -1033,8 +1118,9 @@ class CombatLabApp(tk.Tk):
         self.progress.configure(value=done)
         self.lbl_status.configure(text=f"Running day {done}/{total} · {elapsed:.1f}s elapsed")
 
-    def _on_done(self, tab_idx: int, rows, day_routes, day_stages, stages_meta, last_events, elapsed: float, err, cancelled: bool) -> None:
+    def _on_done(self, tab_idx: int, rows, day_routes, day_stages, stages_meta, last_events, last_actor_names, elapsed: float, err, cancelled: bool) -> None:
         self._last_events = last_events
+        self._last_actor_names = last_actor_names
         self.btn_run.configure(state=tk.NORMAL)
         self.btn_stop.configure(state=tk.DISABLED)
 
@@ -1050,6 +1136,7 @@ class CombatLabApp(tk.Tk):
                 self.btn_export_day_routes.configure(state=tk.NORMAL)
                 self.btn_export_day_stages.configure(state=tk.NORMAL)
                 self._update_day_summary(day_routes, day_stages, stages_meta)
+                self._populate_day_breakdown_seeds(day_routes, day_stages)
             count = len(day_routes)
         else:
             self._rows = rows
@@ -1063,6 +1150,9 @@ class CombatLabApp(tk.Tk):
             kinds = ["ALL"] + sorted({ev["kind"] for ev in last_events})
             self.cb_trace_filter["values"] = kinds
             self.var_trace_filter.set("ALL")
+            actors = ["ALL"] + sorted({self._actor_label(ev["actor"], last_actor_names) for ev in last_events})
+            self.cb_trace_actor["values"] = actors
+            self.var_trace_actor.set("ALL")
             self._render_trace()
 
         tag = "Cancelled" if cancelled else "Done"
@@ -1212,30 +1302,221 @@ class CombatLabApp(tk.Tk):
         for idx, (_, k) in enumerate(items):
             self.tree.move(k, "", idx)
 
+    def _actor_label(self, uid: str, name_map: dict[str, str]) -> str:
+        name = name_map.get(uid)
+        return f"{name} ({uid})" if name else uid
+
+    def _format_turn_lines(self, events: list[dict], name_map: dict[str, str], compact: bool = True, actor_flt: str = "ALL", kind_flt: str = "ALL") -> list[str]:
+        skip_kinds = {"spend", "turn_end", "effect_expired"} if compact else set()
+        out: list[str] = []
+        cur_round = None
+        i = 0
+        n = len(events)
+        while i < n:
+            ev = events[i]
+            i += 1
+            kind = ev["kind"]
+            if kind in skip_kinds:
+                continue
+            alabel = self._actor_label(ev["actor"], name_map)
+            if actor_flt != "ALL" and alabel != actor_flt:
+                continue
+            if kind_flt != "ALL" and kind != kind_flt:
+                continue
+            rd = ev["round"]
+            if rd != cur_round:
+                cur_round = rd
+                out.append(f"\n=== ROUND {rd} ===")
+            d = ev["data"]
+            if kind == "move":
+                steps = 1
+                last_pos = d.get("position") or d.get("to") or d.get("pos") or ""
+                forced = bool(d.get("forced"))
+                while compact and i < n and events[i]["kind"] == "move" and events[i]["actor"] == ev["actor"] and events[i]["round"] == rd and bool(events[i]["data"].get("forced")) == forced:
+                    last_pos = events[i]["data"].get("position") or events[i]["data"].get("to") or last_pos
+                    steps += 1
+                    i += 1
+                tag = " (forced)" if forced else ""
+                dist_txt = f" ({steps * 5}ft)" if steps > 1 else ""
+                out.append(f"  • Move{tag}: {alabel} → {last_pos}{dist_txt}")
+                continue
+            if kind == "turn_start":
+                out.append(f"[Turn {d.get('turn', '')}] {alabel}")
+            elif kind == "attack":
+                tgt = self._actor_label(d.get("target", "?"), name_map)
+                verdict = "CRIT!" if d.get("critical") else "HIT" if d.get("hit") else "miss"
+                out.append(f"  • Attack: {alabel} → {tgt} ({d.get('weapon', '?')}) nat {d.get('natural')} total {d.get('total')} cov {d.get('cover', 0)} → {verdict}")
+            elif kind == "damage":
+                out.append(f"    ↳ {alabel} takes {d.get('amount', d.get('hp', '?'))} dmg" + (f" (HP→{d['hp']})" if "hp" in d else ""))
+            elif kind == "ability":
+                tgt = f" → {self._actor_label(d['target'], name_map)}" if d.get("target") else ""
+                out.append(f"  • Ability: {alabel} uses {d.get('name', '?')}{tgt}")
+            elif kind == "effect":
+                out.append(f"    ↳ Condition on {alabel}: {d.get('effect', '?')}")
+            elif kind == "heal":
+                out.append(f"  • Heal: {alabel} +{d.get('amount', '?')} HP")
+            elif kind == "reaction":
+                out.append(f"  • Reaction used: {alabel}")
+            elif kind == "turn_skipped":
+                out.append(f"  • Skipped turn: {alabel} ({d.get('reason', '')})")
+            elif kind in ("down", "death", "ko"):
+                out.append(f"  ★ {kind.upper()}: {alabel}")
+            elif kind == "deflect":
+                out.append(f"    ↳ {alabel} deflects!")
+            elif kind == "burning_tick":
+                out.append(f"  • Burning: {alabel} takes {d.get('damage', '?')} fire dmg")
+            elif kind == "grab_released":
+                tgt = self._actor_label(d.get("target", "?"), name_map)
+                out.append(f"  • Grab released: {alabel} / {tgt} ({d.get('reason', '')})")
+            else:
+                out.append(f"  • {kind}: {alabel} {json.dumps(d)}")
+        return out
+
+    def _populate_day_breakdown_seeds(self, routes: list[dict], stages: list[dict]) -> None:
+        self._breakdown_seed_map = {}
+        labels = []
+        for r in routes:
+            lbl = f"Seed {r['seed']} · {r['stages_cleared']}/{r['stages_configured']} cleared · {r['final_hp_pct']:.0f}% HP"
+            labels.append(lbl)
+            self._breakdown_seed_map[lbl] = r["seed"]
+        self.cb_bd_seed["values"] = labels
+        if labels:
+            self.var_bd_seed.set(labels[0])
+            self._render_day_breakdown_seed()
+
+    def _render_day_breakdown_seed(self) -> None:
+        seed = self._breakdown_seed_map.get(self.var_bd_seed.get())
+        for item in self.bd_tree.get_children():
+            self.bd_tree.delete(item)
+        if seed is None:
+            return
+        self._breakdown_stages = [sr for sr in self._day_stages if sr["seed"] == seed]
+        fight_num = 0
+        first_id = None
+        for idx, sr in enumerate(self._breakdown_stages):
+            if sr["source"] == "rest":
+                stg_lbl = "R"
+                src = sr["faction_or_roster"]
+                ep_txt = "—"
+                comp_txt = sr.get("notes") or f"Rest applied: {sr['rest_before']}"
+                rds_txt = "—"
+            else:
+                fight_num += 1
+                stg_lbl = str(fight_num)
+                src = f"{sr['faction_or_roster']} {sr['difficulty_pct']}%"
+                ep_txt = f"{sr['ep']}/{sr['ep_budget']}"
+                comp_txt = sr.get("roster_summary", "")
+                rds_txt = str(sr["rounds"])
+            iid = self.bd_tree.insert(
+                "",
+                tk.END,
+                iid=str(idx),
+                values=(
+                    stg_lbl, src, ep_txt, comp_txt, sr["outcome"], rds_txt,
+                    f"{sr['hp_remaining']}/{sr['hp_max']}",
+                    sr["downed"], sr["deaths"],
+                    sr["fp_remaining"], sr["ec_remaining"],
+                    sr["bacta_remaining"], sr["supplies_remaining"],
+                ),
+            )
+            if first_id is None and sr["source"] != "rest":
+                first_id = iid
+        if first_id is not None:
+            self.bd_tree.selection_set(first_id)
+            self._sync_bd_filters_and_render(int(first_id))
+
+    def _on_bd_select(self) -> None:
+        sel = self.bd_tree.selection()
+        if not sel:
+            self._render_bd_log()
+            return
+        self._sync_bd_filters_and_render(int(sel[0]))
+
+    def _sync_bd_filters_and_render(self, idx: int) -> None:
+        sr = self._breakdown_stages[idx]
+        events = sr.get("_events", [])
+        nmap = sr.get("_actor_names", {})
+        self.cb_bd_actor["values"] = ["ALL"] + sorted({self._actor_label(ev["actor"], nmap) for ev in events})
+        self.var_bd_actor.set("ALL")
+        self.cb_bd_kind["values"] = ["ALL"] + sorted({ev["kind"] for ev in events})
+        self.var_bd_kind.set("ALL")
+        self._render_bd_log()
+
+    def _render_bd_log(self) -> None:
+        sel = self.bd_tree.selection()
+        self.txt_bd_log.configure(state=tk.NORMAL)
+        self.txt_bd_log.delete("1.0", tk.END)
+        if not sel:
+            self.txt_bd_log.configure(state=tk.DISABLED)
+            return
+        idx = int(sel[0])
+        sr = self._breakdown_stages[idx]
+        if sr["source"] == "rest":
+            self.txt_bd_log.insert(
+                tk.END,
+                f"=== {sr['faction_or_roster'].upper()} ===\n"
+                f"Status: {sr['rest_before']}\n"
+                f"HP after rest: {sr['hp_remaining']}/{sr['hp_max']} ({sr['hp_pct']:.1f}%)\n"
+                f"FP: {sr['fp_remaining']} | EC: {sr['ec_remaining']} | Energy: {sr['energy_remaining']} | "
+                f"Bacta: {sr['bacta_remaining']} | Supplies: {sr['supplies_remaining']} | Exhaustion: {sr['exhaustion_total']}\n"
+                + (f"Note: {sr['notes']}\n" if sr.get("notes") else ""),
+            )
+            self.txt_bd_log.configure(state=tk.DISABLED)
+            return
+        events = sr.get("_events", [])
+        nmap = sr.get("_actor_names", {})
+        header = (
+            f"=== FIGHT: {sr['faction_or_roster']} {sr['difficulty_pct']}% · EP {sr['ep']}/{sr['ep_budget']} ===\n"
+            f"Composition: {sr.get('roster_summary', '—')}\n"
+            f"Outcome: {sr['outcome']} in {sr['rounds']} round(s) · HP {sr['hp_remaining']}/{sr['hp_max']} · "
+            f"Downs: {sr['downed']} · Deaths: {sr['deaths']}\n"
+            f"Post-fight: FP {sr['fp_remaining']} | EC {sr['ec_remaining']} | Bacta {sr['bacta_remaining']} | Supplies {sr['supplies_remaining']}\n"
+        )
+        self.txt_bd_log.insert(tk.END, header)
+        if not events:
+            self.txt_bd_log.insert(tk.END, "\n(Turn-by-turn events are recorded for the first 25 + last run when Trials > 50.)\n")
+        else:
+            lines = self._format_turn_lines(
+                events, nmap,
+                compact=self.var_bd_compact.get(),
+                actor_flt=self.var_bd_actor.get(),
+                kind_flt=self.var_bd_kind.get(),
+            )
+            self.txt_bd_log.insert(tk.END, "\n".join(lines) + "\n")
+        self.txt_bd_log.configure(state=tk.DISABLED)
+
     def _render_trace(self) -> None:
         flt = self.var_trace_filter.get()
+        aflt = self.var_trace_actor.get()
         self.txt_trace.configure(state=tk.NORMAL)
         self.txt_trace.delete("1.0", tk.END)
-        for ev in self._last_events:
-            if flt != "ALL" and ev["kind"] != flt:
-                continue
-            self.txt_trace.insert(
-                tk.END,
-                f"R{ev['round']:>2} | {ev['actor']:<8} | {ev['kind']:<18} | {json.dumps(ev['data'])}\n",
-            )
+        if self.var_trace_readable.get():
+            lines = self._format_turn_lines(self._last_events, self._last_actor_names, compact=True, actor_flt=aflt, kind_flt=flt)
+            self.txt_trace.insert(tk.END, "\n".join(lines) + ("\n" if lines else ""))
+        else:
+            for ev in self._last_events:
+                if flt != "ALL" and ev["kind"] != flt:
+                    continue
+                if aflt != "ALL" and self._actor_label(ev["actor"], self._last_actor_names) != aflt:
+                    continue
+                self.txt_trace.insert(
+                    tk.END,
+                    f"R{ev['round']:>2} | {ev['actor']:<8} | {ev['kind']:<18} | {json.dumps(ev['data'])}\n",
+                )
         self.txt_trace.configure(state=tk.DISABLED)
 
     def _write_csv(self, rows: list[dict], default_name: str) -> None:
         if not rows:
             return
+        clean_rows = [{k: v for k, v in r.items() if not k.startswith("_")} for r in rows]
         path = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV files", "*.csv")], initialfile=default_name)
         if not path:
             return
         with open(path, "w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            writer = csv.DictWriter(f, fieldnames=list(clean_rows[0].keys()))
             writer.writeheader()
-            writer.writerows(rows)
-        messagebox.showinfo("Exported", f"Saved {len(rows)} row(s) to:\n{path}")
+            writer.writerows(clean_rows)
+        messagebox.showinfo("Exported", f"Saved {len(clean_rows)} row(s) to:\n{path}")
 
     def _export_csv(self) -> None:
         self._write_csv(self._rows, "combat_lab_trials.csv")
