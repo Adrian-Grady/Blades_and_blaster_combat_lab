@@ -205,7 +205,7 @@ def extra_damage_bonus(e, a, b, negative_conditions) -> int:
         ):
             bonus += 3
     # Underworld Executioner Ruthless: Dirty Fighter grants +4 instead of +2 (add +2 extra)
-    if a.name == "Underworld Executioner" and e.ruleset == "v0.3.85":
+    if a.name == "Underworld Executioner":
         if any(k in negative_conditions for k in b.effects):
             bonus += 2
     return bonus

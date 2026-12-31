@@ -72,7 +72,7 @@ class Alpha2(unittest.TestCase):
     def test_supplies_rest(self):
         a=pregen('Operative','a',(0,0,0));a.resources.update(arc=0,bacta_patch=0);a.hp=5;a.exhaustion=3;rest(a,'long',Dice(1));self.assertEqual((a.resources['arc'],a.resources['bacta_patch'],a.hp,a.exhaustion,a.supplies),(2,0,a.max_hp,1,4))
     def test_short_rest_ec(self):
-        a=pregen('Commando','a',(0,0,0));a.hp-=5;a.resources.update(EC=0,surge=0);rest(a,'short',Dice(scripted=[5]));self.assertEqual((a.resources['EC'],a.resources['surge'],a.hit_dice),(10,1,4))
+        a=pregen('Commando','a',(0,0,0));a.hp=5;a.resources.update(EC=0,surge=0);rest(a,'short',Dice(scripted=[5]));self.assertEqual((a.resources['EC'],a.resources['surge'],a.hp,a.hit_dice),(10,1,a.max_hp//2,5))
     def test_companion_no_initiative_slot(self):
         a=pregen('Alchemist','a',(5,5,0));actors=[a];add(actors,Board(40,40));e=Engine(Board(40,40),actors,Dice(scripted=[10]));self.assertEqual(e.initiative(),['a']);self.assertEqual(actors[1].owner,a.id)
     def test_commander_volley_spends_reactions(self):

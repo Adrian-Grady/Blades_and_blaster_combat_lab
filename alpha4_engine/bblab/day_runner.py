@@ -56,8 +56,8 @@ def _apply_rest_safe(actor, kind: str, dice: Dice) -> str:
     if kind == "none" or actor.dead:
         return "none"
     if kind == "long" and actor.supplies <= 0:
-        # Unsupplied LR is not modeled in operations.rest; leave resources depleted and report it.
-        return "skipped_no_supplies"
+        rest(actor, "long", dice)  # grants Short Rest benefits per v0.3.85 supplies rule
+        return "short (no supplies)"
     rest(actor, kind, dice)
     return kind
 
@@ -133,7 +133,7 @@ def run_day_route(
     mode: str = "competent",
     enemy_mode: str = "competent",
     profile_kind: str = "source",
-    ruleset: str = "v0.3.85",
+    ruleset: str | None = None,
     trace_last: bool = False,
 ):
     """Run a multi-encounter adventuring day with persistent attrition.

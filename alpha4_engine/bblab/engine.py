@@ -13,6 +13,7 @@ from . import force_extra as forcex
 from . import gadgets_extra as gx
 from . import talent_effects as te
 from . import faction_abilities as fa
+from . import gamedata_loader as gl
 
 NEGATIVE_CONDITIONS = frozenset({
     'Restrained', 'Grappled', 'Incapacitated', 'Blinded', 'Unconscious',
@@ -21,9 +22,9 @@ NEGATIVE_CONDITIONS = frozenset({
 })
 
 class Engine:
-    def __init__(self,board,actors,dice=None,trace=True,ruleset='v0.3.30'):
+    def __init__(self,board,actors,dice=None,trace=True,ruleset=None):
         veh.add_walkers(actors)
-        self.ruleset=ruleset
+        self.ruleset=ruleset or f'v{gl.VERSION}'
         self.board=board; self.actors={a.id:a for a in actors}; self.dice=dice or Dice(); self.round=0; self.current=None
         self.trace=trace; self.events=[]; self.metrics=Counter(); self.exposure=defaultdict(set); self.order=[];self.skipped=set();self.scheduled_artillery=[];self.delayed_blasts=[];self.smoke=[];self.fire_zones=[];self.force_context=False;self.initiative_scores={};self.acted_this_round=set();self.acted_round=0
         if len(self.actors)!=len(actors):raise ValueError('duplicate actor id')
@@ -35,20 +36,20 @@ class Engine:
     def allies(self,a):return [b for b in self.actors.values() if b.team==a.team and b.id!=a.id]
     def enemies(self,a):return [b for b in self.actors.values() if b.team!=a.team and b.active]
     def can_react(self,a):return a.active and not (a.mounted_on and self.actors[a.mounted_on].name=='AT-RT') and (not a.pilot_id or veh.operational(self,a)) and self.current!=a.id and a.reaction and not a.has('Stunned') and not a.has('Frozen') and not a.has('Disoriented') and not a.has('No Reactions') and not a.has('Distracted') and not(a.surprised and 'Surprise immune' not in a.traits and self.round==1)
-    def beast_enraged(self,a):return self.ruleset=='v0.3.85' and 'Beast' in a.traits and a.active and a.hp<=a.max_hp//2
+    def beast_enraged(self,a):return 'Beast' in a.traits and a.active and a.hp<=a.max_hp//2
     def target_ac(self,a,b,cover):
         ac=b.effective_ac
-        if self.ruleset=='v0.3.85' and b.style=='Defense':
-            # v0.3.63: Defense grants +1 AC only while benefiting from physical Cover against the attacker.
+        if b.style=='Defense':
+            # Defense grants +1 AC only while benefiting from physical Cover against the attacker.
             ac-=1
             if cover>0 and any(o.physical for o in self.board.cover_objects(a.pos,b.pos)):
                 ac+=1
         if self.beast_enraged(b):
-            # v0.3.45: Beasts lose 2 AC at half HP or below.
+            # Beasts lose 2 AC at half HP or below.
             ac-=2
         return ac
     def gadget_dc_bonus(self,a,b):
-        if self.ruleset=='v0.3.85' and a.style in ('Combined Arsenal','Gadgeteer') and b.id in a.weapon_damaged_this_turn:
+        if a.style in ('Combined Arsenal','Gadgeteer') and b.id in a.weapon_damaged_this_turn:
             return 2
         return 0
     def react(self,a):
@@ -148,8 +149,7 @@ class Engine:
         return True
     def unrelenting(self,a):
         if 'Unrelenting' in a.traits:
-            keys=['Stunned'] if self.ruleset=='v0.3.85' else ['Stunned','Confused']
-            for k in keys:a.effects.pop(k,None)
+            a.effects.pop('Stunned',None)
             self.effect(a,'Unrelenting immunity',phase='end')
     def skip(self,a,why):
         a.action_left=a.bonus_left=a.move_left=a.attacks_left=0
@@ -516,7 +516,7 @@ class Engine:
                 self.react(ally);reduction=min(damage,self.dice.roll(6)+ally.pb);damage-=reduction;self.metrics['prevented_damage']+=reduction;break
         if a.has('Dark Infusion'):damage+=2
         if self.beast_enraged(a):damage+=2
-        if self.ruleset=='v0.3.85' and 'Dirty Fighter' in a.traits and any(k in NEGATIVE_CONDITIONS for k in b.effects):damage+=2
+        if 'Dirty Fighter' in a.traits and any(k in NEGATIVE_CONDITIONS for k in b.effects):damage+=2
         damage+=fa.extra_damage_bonus(self,a,b,NEGATIVE_CONDITIONS)
         if b.has('Dread Mark:'+a.id) and 'dread_mark' not in a.style_used:damage+=Damage(1,6).roll(self.dice,crit);a.style_used.add('dread_mark')
         if 'heavy-payload' in w.mods and 'Vehicle' in b.traits:damage+=Damage(1,8).roll(self.dice,crit)

@@ -27,6 +27,7 @@ ENGINE_DIR = Path(__file__).resolve().parent / "alpha4_engine"
 if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 
+from bblab import gamedata_loader as gl  # noqa: E402
 from bblab.catalogue import ENEMIES  # noqa: E402
 from bblab.day_runner import DayStage, run_day_route  # noqa: E402
 from bblab.encounter_generator import (  # noqa: E402
@@ -50,8 +51,8 @@ PRESET_LEVELS = ["Pregen (L5)"] + [str(x) for x in LEVELS]
 APPROACHES = ["generalist", "combat", "utility"]
 AI_MODES = ["competent", "coordinated", "cautious", "basic"]
 OBJECTIVES = ["clear", "extract", "hold"]
-RULESETS = ["v0.3.85", "v0.3.30"]
-REST_OPTIONS = ["none", "short", "long"]
+RULESET_VERSION = f"v{gl.VERSION}"
+DATA_MODE = "snapshot" if gl.SOURCE.startswith("bundled:") else "live repo"
 DIFFICULTIES = [
     ("Easy (50%)", 50),
     ("Moderate (75%)", 75),
@@ -73,7 +74,7 @@ SPECS_FOR_SPECFORCE = ["Infiltrator", "Sniper", "Demolitionist", "Commander"]
 class CombatLabApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
-        self.title("Blades & Blasters — Combat Lab (v0.3.85)")
+        self.title(f"Blades & Blasters — Combat Lab ({RULESET_VERSION} · {DATA_MODE})")
         self.geometry("1320x840")
         self.minsize(1060, 700)
 
@@ -147,7 +148,7 @@ class CombatLabApp(tk.Tk):
         shared = ttk.LabelFrame(left, text="Combat Settings", padding=8)
         shared.pack(fill=tk.X, pady=(6, 0))
 
-        self.var_ruleset = tk.StringVar(value="v0.3.85")
+        self.var_ruleset = tk.StringVar(value=RULESET_VERSION)
         self.var_map = tk.StringVar(value="cover")
         self.var_pc_ai = tk.StringVar(value="competent")
         self.var_enemy_ai = tk.StringVar(value="competent")
@@ -157,7 +158,8 @@ class CombatLabApp(tk.Tk):
         self.var_trials = tk.IntVar(value=10)
         self.var_surprise = tk.BooleanVar(value=False)
 
-        self._add_combo(shared, 0, 0, "Ruleset:", self.var_ruleset, RULESETS)
+        ttk.Label(shared, text="Data:").grid(row=0, column=0, sticky="w", padx=(0, 2), pady=2)
+        ttk.Label(shared, text=f"{RULESET_VERSION} ({DATA_MODE})", font=("Segoe UI", 9, "bold")).grid(row=0, column=1, sticky="w", pady=2)
         self._add_combo(shared, 0, 2, "Map:", self.var_map, MAPS)
         self._add_combo(shared, 1, 0, "PC AI:", self.var_pc_ai, AI_MODES)
         self._add_combo(shared, 1, 2, "Enemy AI:", self.var_enemy_ai, AI_MODES)
@@ -182,7 +184,7 @@ class CombatLabApp(tk.Tk):
 
         self.progress = ttk.Progressbar(left, mode="determinate")
         self.progress.pack(fill=tk.X, pady=(5, 2))
-        self.lbl_status = ttk.Label(left, text="Ready (Goal A · v0.3.85 · 70 enemies · ±10% generator)")
+        self.lbl_status = ttk.Label(left, text=f"Ready ({RULESET_VERSION} · {DATA_MODE} · {len(ENEMIES)} enemies · ±10% generator)")
         self.lbl_status.pack(anchor="w")
 
         # ---------------- RIGHT: Results & Trace ----------------
@@ -196,7 +198,7 @@ class CombatLabApp(tk.Tk):
         self._right_tabs.add(results_tab, text="Single-Encounter Results")
         self._right_tabs.add(day_res_tab, text="Day Attrition")
         self._right_tabs.add(trace_tab, text="Last Trial Event Trace")
-        self._right_tabs.add(notes_tab, text="Rules Baseline (Goal A)")
+        self._right_tabs.add(notes_tab, text="Rules & Data Source")
 
         self._build_results_tab(results_tab)
         self._build_day_results_tab(day_res_tab)
@@ -508,33 +510,31 @@ class CombatLabApp(tk.Tk):
 
     def _build_notes_tab(self, parent: ttk.Frame) -> None:
         text = (
-            "Goal A+ — v0.3.85 Encapsulation + Website Generator + Day Attrition\n"
+            f"Blades & Blasters Combat Lab — {RULESET_VERSION} (No Legacy v0.3.30 Balance)\n"
             "==================================================================\n\n"
-            "• Full v0.3.85 enemy snapshot: 70 enemies across all 8 factions.\n"
+            f"• Active data source ({DATA_MODE}):\n"
+            f"  {gl.SOURCE}\n"
+            f"  Loaded: {len(ENEMIES)} enemies, {len(gl.EQUIPMENT['weapons'])} weapons, "
+            f"{len(gl.EQUIPMENT['armors'])} armors, {len(gl.EQUIPMENT['armorModifications'])} armor mods,\n"
+            f"  {len(gl.EQUIPMENT['forceAbilities'])} Force abilities, {len(gl.EQUIPMENT['gadgets'])} gadgets, "
+            f"{len(gl.RULES['conditions'])} conditions.\n"
+            "  Reads client/src/lib/game-data/*.ts directly when BladesAndBlasters\n"
+            "  is present (or BB_GAMEDATA_DIR is set); falls back to bundled snapshot.\n\n"
+            "• Current ruleset always active (no legacy v0.3.30 toggle):\n"
+            "  - Recovery: Short Rest raises HP to half max (no Hit Dice spent);\n"
+            "    supplied Long Rest restores full HP/pools and removes 2 Exhaustion;\n"
+            "    unsupplied Long Rest grants Short Rest benefits.\n"
+            "  - Defense: +1 AC only against attackers with physical Cover.\n"
+            "  - Combined Arsenal: +2 Gadget DC after weapon damage this turn.\n"
+            "  - Beast: −2 AC / +2 attack & damage at half HP or below.\n"
+            "  - Dirty Fighter (+2 / Ruthless +4), Disoriented, Unrelenting (Stunned).\n"
+            "  - Force Crush range read live (30ft), Makashi non-stacking +2.\n"
+            "  - Armor mod slots/costs/names loaded live from armor.ts.\n\n"
             "• All 29 Beasts, Criminals & Security Forces abilities encoded in\n"
-            "  bblab/faction_abilities.py and wired into AI tactics:\n"
-            "  - Beasts: Beast half-HP rage, Pack Tactics, Gorger Leap, Nydak Clumsy\n"
-            "    Leap, Mogu Grab/Ground Slam, Skriton front-arc immunity, Vornskyr\n"
-            "    venom & Interrupt, Gundark 4-attack, Rancor Sweeping Strike.\n"
-            "  - Criminals: Dirty Fighter, Ruthless (+4), Never Fight Fair, Backstab,\n"
-            "    Cheap Shot, Veteran Jetpack Charge/Shock, Smasher Electrohammer,\n"
-            "    Tagger Electrotag, Torch Incinerate/Burning, Saboteur Scramble,\n"
-            "    Enforcer Bully/Kick, Mercenary Concussive Shot/Opportunist,\n"
-            "    Executioner Pocket Sand/Low Blow/Electro-Net/Playing Dirty/Not So Fast.\n"
-            "  - Security Forces: Overwatch, Turret fixed arc & +2 Target Tracking,\n"
-            "    Riot Shield cover & Electrobaton/Bash, Detention Restraint, Tech\n"
-            "    Barricade/Ray Shield, Suppressor zone, Enforcer Droid Seize/Throw,\n"
-            "    RRO Stun Grenade/Tactical Advance/Interception, Marshal Lockdown,\n"
-            "    Emergency Shields & Counterattack, Patrol Droid Designation.\n"
-            "• Force & Gadgets expanded: Shared Burden, Force Gust, Force Leap,\n"
-            "  Viral Madness, Dominate Will, Siphon Strength, Static Cage, Force\n"
-            "  Torment, Jetpack, Breaching Charge, Quick-Seal Paste.\n"
-            "• Core v0.3.31–v0.3.63 updates: EP formula, Disoriented, Unrelenting,\n"
-            "  Defense (physical Cover only), Combined Arsenal (+2 Gadget DC).\n"
-            "• Exact port of website ±10% encounter generator & Day Attrition runner.\n\n"
-            "Remaining boundaries (diagnostic tool, not a certified table oracle):\n"
-            "• Some bespoke talents, narrative-only Force/Gadgets, full starship/\n"
-            "  speeder combat, stealth search, and morale/withdrawal remain partial."
+            "  bblab/faction_abilities.py and wired into AI tactics.\n"
+            "• Exact port of website ±10% encounter generator & Day Attrition runner.\n"
+            "• Run `python alpha4_engine/sync_gamedata.py` to refresh the offline\n"
+            "  fallback snapshot (or `--check` to verify parity)."
         )
         lbl = tk.Text(parent, wrap=tk.WORD, font=("Segoe UI", 10), relief=tk.FLAT, height=22)
         lbl.insert("1.0", text)

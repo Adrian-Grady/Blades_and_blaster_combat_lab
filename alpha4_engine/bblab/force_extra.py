@@ -33,8 +33,8 @@ def cast(e,a,name,targets=(),*,choice='Blinded',close_range=None):
         if targets:raise IllegalAction('cone uses close_range point/direction')
     else:
         if not 1<=len(targets)<=(3 if name=='Force Suspend' else 1) or len({b.id for b in targets})!=len(targets):raise IllegalAction('invalid target count')
-        src=FORCE_DATA[name]['range'];rng=close_range if name=='Force Crush' else int(src.split('ft')[0]);
-        if rng is None:raise IllegalAction('GM must specify Close range for Force Crush')
+        src=FORCE_DATA[name]['range'];rng=close_range if (name=='Force Crush' and close_range is not None) else int(src.split('ft')[0]) if 'ft' in src else close_range
+        if rng is None:raise IllegalAction('GM must specify range for '+name)
         if 'sorcerer-t1-b' in a.build_talents:rng+=15
         if a.has('Niman range'):rng+=10
         for b in targets:
@@ -72,7 +72,7 @@ def cast(e,a,name,targets=(),*,choice='Blinded',close_range=None):
             if not e.save(b,'wis',dc):
                 e.effect(b,choice,a,10,'start',a);b.recurring[name]=(a.id,dc,b.turn+10);b.uses['deceive_effect']=choice
         elif name=='Viral Madness':
-            cond='Disoriented' if e.ruleset=='v0.3.85' else 'Confused'
+            cond='Disoriented'
             if not e.save(b,'wis',dc):
                 e.effect(b,cond,a,10,'start',a);b.recurring[name]=(a.id,dc,b.turn+10);b.uses['viral_cond']=cond
         elif name=='Dominate Will':

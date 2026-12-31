@@ -117,7 +117,7 @@ class TestGoalAv0385(unittest.TestCase):
         r2 = eng_cond.attack(thug, pc, thug.weapons[0], mode="free")
         self.assertEqual(r2.damage, 7)  # 3 + 2 + 2
 
-    def test_defense_style_requires_physical_cover_in_v0385(self):
+    def test_defense_style_requires_physical_cover(self):
         crate = Terrain("c1", frozenset({(15, 10)}), 10, 2, False, True)
         b_open = Board(60, 60)
         b_cover = Board(60, 60, [crate])
@@ -128,15 +128,11 @@ class TestGoalAv0385(unittest.TestCase):
             return p, e
 
         p1, e1 = make_pair()
-        eng_old = Engine(b_open, [p1, e1], Dice(1), ruleset="v0.3.30")
-        self.assertEqual(eng_old.target_ac(e1, p1, 0), 16)
-
-        p2, e2 = make_pair()
-        eng_open = Engine(b_open, [p2, e2], Dice(1), ruleset="v0.3.85")
-        self.assertEqual(eng_open.target_ac(e2, p2, 0), 15)  # no cover -> no +1
+        eng_default = Engine(b_open, [p1, e1], Dice(1))
+        self.assertEqual(eng_default.target_ac(e1, p1, 0), 15)  # no legacy v0.3.30 +1
 
         p3, e3 = make_pair()
-        eng_cov = Engine(b_cover, [p3, e3], Dice(1), ruleset="v0.3.85")
+        eng_cov = Engine(b_cover, [p3, e3], Dice(1))
         self.assertEqual(eng_cov.target_ac(e3, p3, 2), 16)  # physical cover -> +1
 
     def test_combined_arsenal_bonus_dc(self):

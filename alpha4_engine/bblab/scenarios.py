@@ -97,8 +97,9 @@ class Objective:
         if at_end and e.round>=self.rounds:return 'timeout'
         return None
 
-def run(board,actors,seed=1,objective=None,mode='competent',enemy_mode='competent',trace=False,ruleset='v0.3.30'):
-    objective=objective or Objective();e=Engine(board,actors,Dice(seed),trace=trace,ruleset=ruleset);policies={'pc':Policy(mode),'enemy':Policy(enemy_mode)};e.initiative();outcome=None
+def run(board,actors,seed=1,objective=None,mode='competent',enemy_mode='competent',trace=False,ruleset=None):
+    from . import gamedata_loader as gl
+    objective=objective or Objective();e=Engine(board,actors,Dice(seed),trace=trace,ruleset=ruleset or f'v{gl.VERSION}');policies={'pc':Policy(mode),'enemy':Policy(enemy_mode)};e.initiative();outcome=None
     for r in range(1,objective.rounds+1):
         e.round=r
         from .force_extra import round_start
@@ -122,7 +123,9 @@ def run(board,actors,seed=1,objective=None,mode='competent',enemy_mode='competen
     row={'seed':seed,'outcome':outcome or 'timeout','rounds':e.round,'hp_remaining':sum(a.hp for a in pcs),'hp_max':sum(a.max_hp for a in pcs),'any_down':int(any(a.downed_count for a in pcs)),'downed':sum(a.downed_count for a in pcs),'deaths':sum(a.dead for a in pcs),'attacks':e.metrics['attack'],'terrain_stages':e.metrics['terrain_stages'],'reactions':e.metrics['reaction'],'hp_damage_to_enemies':e.metrics['hp_damage:pc'],'hp_damage_to_pcs':e.metrics['hp_damage:enemy'],'healing':e.metrics['healing_hp'],'consumables':e.metrics['consumable'],'charges_started':e.metrics['charge_started'],'charges_released':e.metrics['charge_released'],'concentration_broken':e.metrics['concentration_broken'],'prevented_damage':e.metrics['prevented_damage'],'skipped_turns':e.metrics['turn_skipped'],'ability_uses':e.metrics['ability'],'fp_spent':e.metrics['resource:FP'],'ec_spent':e.metrics['resource:EC'],'energy_spent':e.metrics['resource:Energy'],'companion_deaths':sum(a.dead for a in actors if a.owner),'deflections':e.metrics['deflect']}
     return row,e
 
-def scenario(party='mixed',roster='clones',map_name='cover',surprise=False,level=None,seed=1,mode='competent',objective_kind='clear',trace=False,profile_kind='legacy',approach='generalist',ruleset='v0.3.30'):
+def scenario(party='mixed',roster='clones',map_name='cover',surprise=False,level=None,seed=1,mode='competent',objective_kind='clear',trace=False,profile_kind='legacy',approach='generalist',ruleset=None):
+    from . import gamedata_loader as gl
+    ruleset=ruleset or f'v{gl.VERSION}'
     board=maps(map_name);subs=PARTIES[party];ro=ROSTERS[roster] if level is None else legacy_roster(roster,level)
     if level is not None and profile_kind=='source':
         from .builds import profile
@@ -138,7 +141,9 @@ def scenario(party='mixed',roster='clones',map_name='cover',surprise=False,level
     result,e=run(board,actors,seed,Objective(objective_kind,12,dest),mode,trace=trace,ruleset=ruleset)
     return {'party':party,'roster':roster,'map':map_name,'surprise':surprise,'level':level or 5,'profile':'pregen_partial' if level is None else 'source_stat_partial' if profile_kind=='source' else 'legacy_proxy_partial','mode':mode,'objective':objective_kind,'ruleset':ruleset,'ep':sum(EP[n] for n,s in ro),**result},e
 
-def custom_scenario(party_specs,enemy_specs,map_name='cover',surprise=False,seed=1,mode='competent',enemy_mode='competent',objective_kind='clear',max_rounds=12,profile_kind='source',trace=False,ruleset='v0.3.85'):
+def custom_scenario(party_specs,enemy_specs,map_name='cover',surprise=False,seed=1,mode='competent',enemy_mode='competent',objective_kind='clear',max_rounds=12,profile_kind='source',trace=False,ruleset=None):
+    from . import gamedata_loader as gl
+    ruleset=ruleset or f'v{gl.VERSION}'
     """Run a custom trial from explicit PC and enemy lists.
     party_specs: list of (subclass, level, approach) tuples
     enemy_specs: list of (enemy_name_or_id, count, specialization_or_none) tuples

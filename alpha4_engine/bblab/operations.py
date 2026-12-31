@@ -10,18 +10,22 @@ from .companions import spawn as companion_spawn
 class Stage:
     roster:str; map_name:str='cover'; surprise:bool=False; objective:str='clear'; rounds:int=12; rest_before:str='none'
 
-def rest(a,kind,dice):
-    """Explicit lab recovery convention: full supplied LR restores HP and hit dice; no unsupplied LR."""
+def rest(a,kind,dice=None):
+    """Canonical Blades & Blasters recovery (v0.3.56+ / v0.3.85):
+    - Short Rest: raise HP to half max (rounded down) if below; no Hit Dice spent.
+    - Long Rest with Supplies: spend 1 Supplies, restore full HP & resources, remove 2 Exhaustion.
+    - Long Rest without Supplies: receive Short Rest benefits instead.
+    """
     if a.dead or kind=='none':return
+    if kind=='long' and a.supplies<=0:
+        kind='short'
     if kind=='short':
         if not a.active:return
-        while a.hit_dice and (a.hp<a.max_hp or (a.subclass=='Sage' and a.resources.get('FP',0)<2*a.level)):
-            a.hit_dice-=1;a.hp=min(a.max_hp,a.hp+max(0,dice.roll(a.hit_die)+a.mod('con')))
-            if a.subclass=='Sage':a.resources['FP']=min(2*a.level,a.resources['FP']+1)
+        half=a.max_hp//2
+        if a.hp<half:a.hp=half
         for key in ('EC','surge')+ (('vent',) if 'mercenary-t4-a' in a.build_talents else ()):
             if key in a.resource_max:a.resources[key]=a.resource_max[key]
     elif kind=='long':
-        if a.supplies<=0:raise IllegalAction('unsupplied rest not implemented')
         a.max_hp+=a.uses.pop('wither_loss',0)
         a.supplies-=1;a.hp=a.max_hp;a.hit_dice=a.level;a.exhaustion=max(0,a.exhaustion-2);a.stable=False;a.death_success=a.death_failure=0
         # Purchased consumables do not refresh.

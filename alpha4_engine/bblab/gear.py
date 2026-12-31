@@ -1,16 +1,13 @@
 """Explicitly supported equipment configurations; unsupported modifications fail closed.
 Source entries are extracted from the immutable TS snapshot for slot/cost validation.
 """
-import json,re
-from pathlib import Path
+import re
 from dataclasses import replace
 from .model import IllegalAction
-SOURCE=(Path(__file__).resolve().parent.parent/'data/gameData.ts').read_text(encoding='utf-8')
-def mods(label):
-    block=SOURCE.split('export const '+label+':',1)[1].split('];',1)[0]
-    return {x['id']:x for x in (json.loads(line.strip().rstrip(',')) for line in block.splitlines() if line.strip().startswith('{"id"'))}
-CATALOGUE=json.loads((Path(__file__).resolve().parent.parent/'data/equipment_v0330.json').read_text(encoding='utf-8'))
-WEAPON_MODS=mods('weaponModifications');ARMOR_MODS=mods('armorModifications')
+from . import gamedata_loader as gl
+CATALOGUE=gl.EQUIPMENT
+WEAPON_MODS=gl.WEAPON_MODS
+ARMOR_MODS=gl.ARMOR_MODS
 WEAPON_SUPPORTED={'demolition-bolts','extended-barrel','excavation-emitter','expanded-dispersal','powered-motor','extended-shaft','inhibiting-crystal','unstable-crystal','concussive-bolts','disruptive-bolts','heavy-payload','explosive-bolts','interception-matrix','shield-dispersal'}
 WEAPON_SUPPORTED.update({'ion-converter','stun-converter','fragmentation-emitter','repulsor-discharge','containment-emitter','phasing-emitter','bifurcating-emitter','cortosis-weave','weighted-construction','ionized-edge','extended-discharge'})
 ARMOR_SUPPORTED={'kinetic-actuators','inertial-dampeners','blast-dampeners','cortosis-plating','volatile-plating'}
