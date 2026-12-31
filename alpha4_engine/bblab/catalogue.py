@@ -55,7 +55,8 @@ def enemy(key,uid,pos,specialization=None):
     if specialization=='Infiltrator':traits.add('SpecForce Ambush')
     if e['name'] in ['ARC Trooper','BX Commando Droid']:traits.add('Opening Advantage')
     if e['name']=='Droideka':traits.add('Stationary Accuracy')
-    a=Actor(uid,name,'enemy',pos,e['hp'],e['ac'],int(re.search(r'\d+',e['speed'])[0]),{s:e[s] for s in STATS},tuple(weapons),frozenset(traits),size=e['size'],attacks=2 if any(a['name'].endswith('Extra Attack') for a in actions) else 1,shields=e.get('shields',0))
+    attack_count=4 if any('Four-Armed Assault' in a['name'] for a in actions) else 2 if any(a['name'].endswith('Extra Attack') for a in actions) else 1
+    a=Actor(uid,name,'enemy',pos,e['hp'],e['ac'],int(re.search(r'\d+',e['speed'])[0]),{s:e[s] for s in STATS},tuple(weapons),frozenset(traits),size=e['size'],attacks=attack_count,shields=e.get('shields',0))
     return a
 
 def parse_pregens():

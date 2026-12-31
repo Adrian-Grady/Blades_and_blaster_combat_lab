@@ -71,11 +71,16 @@ def _force(e,a,b,name,*,points=1,overcharge=0):
     prior=e.metrics['hp_damage:'+a.team];atk,dc=force_stats(a);bal=a.resources.get('Balance',50)
     if name=='Force Healing':
         if points<1:raise IllegalAction('positive FP required')
-        ready_force(e,a,name,b,points,'action',5,True);return e.heal(b,Damage(points,4).roll(e.dice),a)
+        ready_force(e,a,name,b,points,'action',5,True)
+        from . import faction_abilities as fa
+        if fa.vornskyr_interrupt(e,a):return 0
+        return e.heal(b,Damage(points,4).roll(e.dice),a)
     if name=='Saber Throw':
         w=next((w for w in a.weapons if 'saber' in w.name.lower()),None)
         if not w:raise IllegalAction('no saber')
         rng=ready_force(e,a,name,b,1,'attack',30)
+        from . import faction_abilities as fa
+        if fa.vornskyr_interrupt(e,a):return None
         thrown=replace(w,normal=rng,long=rng,ranged=True,two_handed=False,damage=replace(w.damage,sides=8 if w.two_handed and w.damage.sides==10 else w.damage.sides))
         r=e.attack(a,b,thrown,mode='free',consume=False)
         if not r.hit:
@@ -85,6 +90,8 @@ def _force(e,a,b,name,*,points=1,overcharge=0):
     specs={'Force Shove':(2,'action',30),'Force Stasis':(3,'action',30),'Induce Sleep':(2,'action',10),'Force Choke':(4,'action',30),'Force Lightning':(2,'action',60),'Drain Life':(3,'action',30),'Dread Mark':(2,'bonus',60),'Warp Flesh':(4,'action',30),'Dark Infusion':(3,'bonus',30),'Force Scream':(3,'action',15)}
     if name not in specs:raise IllegalAction('unsupported Force ability')
     cost,timing,rng=specs[name];rng=ready_force(e,a,name,b,cost,timing,rng,name=='Dark Infusion',overcharge)
+    from . import faction_abilities as fa
+    if fa.vornskyr_interrupt(e,a):return None
     def dmg(n,s,flat=0,crit=False):
         return Damage(n,s,flat).roll(e.dice,crit)+(Damage(overcharge,10,overcharge if ('sorcerer-t1-a' in a.build_talents or not a.parent_class and a.level>=4) else 0).roll(e.dice,crit) if overcharge else 0)+(e.dice.roll(8 if 'sage-t2-b' in a.build_talents else 6) if 56<=bal<=70 else 0)
     if name=='Force Lightning':

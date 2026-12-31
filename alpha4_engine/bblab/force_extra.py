@@ -7,7 +7,7 @@ from .gear import CATALOGUE
 from .progression import pay,fp_cost
 
 FORCE_DATA={x['name']:x for x in CATALOGUE['forceAbilities']}
-SUPPORTED={'Force Burden','Battle Meditation','Force Sanctuary','Force Stabilize','Force Suspend','Force Crush','Burn Memory','Deceive Senses','Scar Soul','Wither','Feed on Fear','Heightened Awareness'}
+SUPPORTED={'Force Burden','Battle Meditation','Force Sanctuary','Force Stabilize','Force Suspend','Force Crush','Burn Memory','Deceive Senses','Scar Soul','Wither','Feed on Fear','Heightened Awareness','Force Leap','Force Gust','Viral Madness','Siphon Strength','Dominate Will','Static Cage','Shared Burden','Force Torment'}
 
 def known(a,name):
     x=FORCE_DATA[name]; parent=a.parent_class or {'Sentinel':'Jedi Knight','Guardian':'Jedi Knight','Sage':'Jedi Consular','Shadow':'Jedi Consular','Marauder':'Sith Warrior','Juggernaut':'Sith Warrior','Alchemist':'Sith Inquisitor','Sorcerer':'Sith Inquisitor'}.get(a.subclass,'')
@@ -27,8 +27,10 @@ def cast(e,a,name,targets=(),*,choice='Blinded',close_range=None):
     from .class_actions import force_stats
     from .enemy_actions import purge_interrupt
     if name not in SUPPORTED:raise IllegalAction('unsupported Force ability')
-    if name in ('Battle Meditation','Force Sanctuary','Heightened Awareness'):
+    if name in ('Battle Meditation','Force Sanctuary','Heightened Awareness','Force Leap'):
         if targets:raise IllegalAction('self aura has no selected targets')
+    elif name=='Force Gust':
+        if targets:raise IllegalAction('cone uses close_range point/direction')
     else:
         if not 1<=len(targets)<=(3 if name=='Force Suspend' else 1) or len({b.id for b in targets})!=len(targets):raise IllegalAction('invalid target count')
         src=FORCE_DATA[name]['range'];rng=close_range if name=='Force Crush' else int(src.split('ft')[0]);
@@ -36,14 +38,23 @@ def cast(e,a,name,targets=(),*,choice='Blinded',close_range=None):
         if 'sorcerer-t1-b' in a.build_talents:rng+=15
         if a.has('Niman range'):rng+=10
         for b in targets:
-            if not b.active or (name=='Force Stabilize' and b.team!=a.team) or (name not in ('Force Stabilize','Force Burden') and b.team==a.team) or distance(a.pos,b.pos)>rng or not e.visible(a,b.pos):raise IllegalAction('invalid target')
+            if not b.active or (name in ('Force Stabilize','Shared Burden') and b.team!=a.team) or (name not in ('Force Stabilize','Force Burden','Shared Burden') and b.team==a.team) or distance(a.pos,b.pos)>rng or not e.visible(a,b.pos):raise IllegalAction('invalid target')
     if name=='Deceive Senses' and choice not in ('Blinded','Frightened','Distracted'):raise IllegalAction('invalid perception effect')
     _,dc=force_stats(a);timing='bonus' if name=='Battle Meditation' and 'guardian-t4-b' in a.build_talents else None
     spend(e,a,name,timing)
+    from . import faction_abilities as fa
+    if fa.vornskyr_interrupt(e,a):return
     if 'Concentration' in FORCE_DATA[name]['tags']:
         e.concentration(a,name);e.effect(a,'Concentration duration',a,3600 if name=='Force Stabilize' else 2 if name=='Force Crush' else 10,'start',a)
     if name in ('Battle Meditation','Force Sanctuary','Heightened Awareness'):
         e.effect(a,name,a,10,'start',a)
+    elif name=='Force Leap':
+        a.move_left+=30;a.safe_move=max(a.safe_move,30)
+    elif name=='Force Gust':
+        # Clears Burning on nearby creatures and disperses smoke clouds.
+        e.smoke=[s for s in e.smoke if distance(a.pos,s[2])>15]
+        for b in e.actors.values():
+            if b.active and distance(a.pos,b.pos)<=15:b.effects.pop('Burning',None)
     for b in targets:
         if name=='Force Burden':e.effect(b,'Burdened',a,1,'start',a)
         elif name=='Force Crush':a.uses['force_crush_target']=b.id;a.uses['force_crush_dc']=dc;e.effect(a,'Force Crush pending',a,2,'start',a)
@@ -60,6 +71,24 @@ def cast(e,a,name,targets=(),*,choice='Blinded',close_range=None):
         elif name=='Deceive Senses':
             if not e.save(b,'wis',dc):
                 e.effect(b,choice,a,10,'start',a);b.recurring[name]=(a.id,dc,b.turn+10);b.uses['deceive_effect']=choice
+        elif name=='Viral Madness':
+            cond='Disoriented' if e.ruleset=='v0.3.85' else 'Confused'
+            if not e.save(b,'wis',dc):
+                e.effect(b,cond,a,10,'start',a);b.recurring[name]=(a.id,dc,b.turn+10);b.uses['viral_cond']=cond
+        elif name=='Dominate Will':
+            if not e.save(b,'wis',dc):
+                e.effect(b,'Incapacitated',a,10,'start',a);b.recurring[name]=(a.id,dc,b.turn+10)
+        elif name=='Siphon Strength':
+            if not e.save(b,'wis',dc):
+                delta=e.dice.roll(4)
+                b.scores['str']=max(1,b.scores.get('str',10)-delta)
+                a.scores['str']=a.scores.get('str',10)+delta
+                e.emit('siphon_strength',a,target=b.id,amount=delta)
+        elif name=='Static Cage':
+            e.fire_zones.append((a.id,a.turn+10,b.pos))
+            if not e.save(b,'dex',dc):e.hurt(b,Damage(2,8).roll(e.dice),a,kind='force')
+        elif name=='Force Torment':
+            if not e.save(b,'wis',dc):e.hurt(b,Damage(2,8).roll(e.dice),a,kind='force')
     purge_interrupt(e,a)
     from .talent_effects import force_used
     force_used(e,a)
@@ -98,8 +127,29 @@ def absorb(e,b,w,amount):
     return 0 if e.save(b,'wis',max(10,amount//2)) else amount//2
 
 
+def shared_burden(e,b,amount):
+    """Shared Burden (light, 1 FP, Reaction, 30ft): ally takes half, caster takes half."""
+    if amount<=1 or not b.active:return amount
+    for x in list(e.actors.values()):
+        if not x.active or x.id==b.id or x.team!=b.team or not known(x,'Shared Burden') or not e.can_react(x) or distance(x.pos,b.pos)>30:continue
+        try:spend(e,x,'Shared Burden','reaction')
+        except IllegalAction:continue
+        half=amount//2
+        e.hurt(x,amount-half,None,kind='shared_burden')
+        e.emit('ability',x,name='Shared Burden',target=b.id,redirected=amount-half)
+        return half
+    return amount
+
 def round_start(e):
     for b in list(e.actors.values()):
-        if b.active and 'Scar Soul' in b.recurring:
+        if not b.active:continue
+        if 'Scar Soul' in b.recurring:
             source,dc,end=b.recurring['Scar Soul']
             if e.save(b,'con',dc):b.recurring.pop('Scar Soul',None);b.effects.pop('Scar Soul',None)
+        if 'Viral Madness' in b.recurring:
+            source,dc,end=b.recurring['Viral Madness']
+            if e.save(b,'wis',dc):
+                b.recurring.pop('Viral Madness',None);b.effects.pop(b.uses.pop('viral_cond','Disoriented'),None)
+        if 'Dominate Will' in b.recurring:
+            source,dc,end=b.recurring['Dominate Will']
+            if e.save(b,'wis',dc):b.recurring.pop('Dominate Will',None);b.effects.pop('Incapacitated',None)

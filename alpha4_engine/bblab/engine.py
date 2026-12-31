@@ -12,6 +12,7 @@ from . import enemy_extra as ex
 from . import force_extra as forcex
 from . import gadgets_extra as gx
 from . import talent_effects as te
+from . import faction_abilities as fa
 
 NEGATIVE_CONDITIONS = frozenset({
     'Restrained', 'Grappled', 'Incapacitated', 'Blinded', 'Unconscious',
@@ -82,6 +83,7 @@ class Engine:
         if name=='Frightened' and b.subclass in prog.KNIGHTS and b.level>=6:return
         if name in ('Confused','Stunned') and b.has('Unrelenting immunity'):return
         b.effects[name]=Effect(name,clock.id,clock.turn+turns,phase,source.id if source else None);self.emit('effect',b,effect=name)
+        if name in NEGATIVE_CONDITIONS:fa.opportunist_reaction(self,b,source)
     def visible(self,a,p):
         if not self.board.visible(a.pos,p):return False
         if a.has('Enhanced Sensor Suite'):return True
@@ -99,7 +101,7 @@ class Engine:
         self.current=a.id;a.turn+=1;self.expire(a,'start');ea.resolve_artillery(self,a);ex.resolve_thermal(self,a);a.reaction=True;a.style_used.clear();a.attacked_targets.clear();a.safe_move=0;a.moved=0;a.disengaged=False
         a.action_left=a.actions_per_turn;a.bonus_left=1;a.attacks_left=0;a.attack_weapon=None;a.move_left=max(0,a.speed-(10 if a.has('Suppressed') else 0))
         a.weapon_damaged_this_turn.clear()
-        if a.has('Frozen') or a.has('Restrained') or a.has('Webbed') or a.has('Immobilized') or a.has('Anchored'):a.move_left=0
+        if a.has('Frozen') or a.has('Restrained') or a.has('Webbed') or a.has('Immobilized') or a.has('Anchored') or a.has('Grabbed') or a.has('Pinned by Trident') or fa.is_turret_locked(a):a.move_left=0
         if a.has('Pinned') or a.has('Burdened'):a.move_left//=2
         if a.has('Tethered'):a.move_left=max(0,a.move_left-15)
         a.uses.pop('gadget_first',None);a.uses.pop('synergy_credit',None)
@@ -111,6 +113,7 @@ class Engine:
         a.uses.pop('sentinel_attacks',None);te.begin(self,a);prog.begin(self,a)
         if a.name=='Droideka' and a.turn-a.uses.get('last_damage_turn',0)>=2 and a.shields<20:a.shields=min(20,a.shields+self.dice.roll(8))
         if a.active:gx.fire_contact(self,a,a.pos)
+        if a.active:fa.begin_turn(self,a)
         if a.active:ca.recurring_begin(self,a)
         if not a.active:
             if not a.dead and not a.stable and a.important:self.death_save(a)
@@ -119,6 +122,7 @@ class Engine:
             self.skipped.add(a.id);self.skip(a,'surprise');return False
         if 'Vehicle' in a.traits and not veh.operational(self,a):self.skip(a,'inoperable vehicle');return False
         if a.has('Asleep'):self.skip(a,'sleep');return False
+        if a.has('Incapacitated'):self.skip(a,'incapacitated');return False
         if a.has('Stunned'):
             self.unrelenting(a);self.skip(a,'stunned');return False
         if a.has('Confused'):
@@ -155,6 +159,7 @@ class Engine:
         if a.stance=='Soresu' and a.active and a.moved<=10 and not(a.surprised and self.round==1 and a.id in self.skipped):self.effect(a,'Soresu stationary')
         if a.active:
             te.end(self,a)
+            fa.end_turn(self,a)
             if not (a.surprised and self.round==1 and a.id in self.skipped):prog.end(self,a)
             ca.recurring_end(self,a)
         self.expire(a,'end');self.emit('turn_end',a);self.current=None
@@ -172,6 +177,7 @@ class Engine:
         if a.attacks_left:raise IllegalAction('finish existing Attack action')
         self.spend(a,'action');a.attacks_left=w.attacks if w.attacks is not None else a.attacks;a.attack_weapon=w.name
     def dash(self,a,timing='action'):
+        if a.uses.get('locked_down'):raise IllegalAction('Lockdown prevents Dash')
         self.spend(a,timing);a.move_left+=0 if a.has('Frozen') or a.has('Steady Aim') or a.has('Anchored') or a.has('Immobilized') else max(0,a.speed-(10 if a.has('Suppressed') else 0))
     def disengage(self,a,timing='action'):self.spend(a,timing);a.disengaged=True
     def stand(self,a):
@@ -183,6 +189,9 @@ class Engine:
         if w.name not in a.unloaded:raise IllegalAction('already loaded')
         self.spend(a,'bonus');a.unloaded.remove(w.name);self.emit('reload',a,weapon=w.name)
     def move(self,a,path,forced=False,vehicle_drive=False):
+        if fa.is_turret_locked(a):
+            if forced:return
+            raise IllegalAction('Fixed Emplacement cannot move')
         if forced and (a.has('Anchored') or (a.subclass in prog.INQUISITORS and a.level>=14)):return
         if a.mounted_on:raise IllegalAction('mounted creature cannot move independently')
         if a.vehicle_capacity and not (vehicle_drive or forced):raise IllegalAction('pilot Action required')
@@ -198,13 +207,15 @@ class Engine:
                 if forced:break
                 raise IllegalAction('occupied')
             cost=options[q];old=a.pos
+            if not forced and fa.is_in_suppression_zone(self,a):cost*=2
             if not forced and a.has('Frightened'):
                 f=self.actors.get(a.effects['Frightened'].source)
                 if f and self.board.visible(a.pos,f.pos) and distance(q,f.pos)<distance(a.pos,f.pos):raise IllegalAction('frightened movement')
-            if not forced and (a.has('Frozen') or a.has('Restrained') or a.has('Webbed') or a.has('Immobilized') or a.has('Anchored') or cost>a.move_left):raise IllegalAction('movement exhausted')
+            if not forced and (a.has('Frozen') or a.has('Restrained') or a.has('Webbed') or a.has('Immobilized') or a.has('Anchored') or a.has('Grabbed') or a.has('Pinned by Trident') or cost>a.move_left):raise IllegalAction('movement exhausted')
             if not forced and a.has('Disoriented'):a.action_left=0
             safe=forced or a.disengaged or a.safe_move>=5 or (a.subclass in prog.INQUISITORS and a.level>=14)
             if not safe:
+                fa.overwatch_trigger(self,a,old,q)
                 for b in self.enemies(a):
                     w=b.melee
                     if not w or not self.can_react(b):continue
@@ -216,6 +227,7 @@ class Engine:
             if not a.active or (not forced and a.move_left<cost):break
             if not forced:a.move_left-=cost;a.moved+=5;a.safe_move=max(0,a.safe_move-5)
             a.pos=q
+            fa.follow_grab(self,a)
             gx.fire_contact(self,a,q,old)
             for rider in veh.occupants(self,a):
                 rider.pos=q
@@ -225,6 +237,7 @@ class Engine:
             if a.charge and a.charge.movement_breaks:self.cancel_charge(a,'movement')
             self.remember(a);self.emit('move',a,position=q,forced=forced)
             if not safe:
+                fa.overwatch_trigger(self,a,old,q)
                 for b in self.enemies(a):
                     w=b.melee
                     if b.style=='Interceptor' and w and self.can_react(b) and distance(b.pos,q)<=w.normal<distance(b.pos,old) and self.board.visible(b.pos,q):
@@ -280,7 +293,10 @@ class Engine:
             for guard in self.allies(b):
                 if guard.name=='Clone Sergeant' and distance(guard.pos,b.pos)<=60 and self.can_react(guard) and amount>0:
                     self.react(guard);reduction=min(amount,self.dice.roll(6));amount-=reduction;self.metrics['prevented_damage']+=reduction;break
-        amount=forcex.stabilize(self,b,max(0,int(te.incoming(self,b,amount,source,kind))));original=amount
+        if source and source.team!=b.team and kind in ('direct','melee','ranged','area','force','gadget') and fa.skriton_immune(b,source.pos):return 0
+        amount=forcex.stabilize(self,b,max(0,int(te.incoming(self,b,amount,source,kind))))
+        if amount>1 and kind!='shared_burden':amount=forcex.shared_burden(self,b,amount)
+        original=amount
         if not amount:return 0
         b.effects.pop('Asleep',None)
         b.took_damage=True;old_shields=b.shields
@@ -297,6 +313,7 @@ class Engine:
         if old>0 and b.hp==0 and b.subclass in prog.KNIGHTS and b.level>=18 and not b.uses.get('death_yet_force'):
             b.uses['death_yet_force']=1;b.hp=b.max_hp//2;b.resources['Focus']=100;self.emit('ability',b,name='Death, yet the Force')
         loss=old-b.hp
+        fa.on_holder_damaged(self,b,loss)
         if b.name=='Clone Shieldbearer' and not b.uses.get('riot_broken'):
             b.uses['riot_loss']=b.uses.get('riot_loss',0)+loss
             if b.uses['riot_loss']>=20:b.ac-=4;b.speed+=10;b.uses['riot_broken']=1;self.emit('riot_shield_destroyed',b)
@@ -304,7 +321,7 @@ class Engine:
         if old>0 and b.hp==0:
             b.downed_count+=1;b.death_success=b.death_failure=0;b.stable=nonlethal;b.dead=not b.important and not nonlethal
             b.recovery_due=600 if nonlethal else None;self.cancel_charge(b,'unconscious');self.emit('downed',b)
-            if b.dead:ea.leader_down(self,b);ea.remove_shield_grants(self,b)
+            if b.dead:ea.leader_down(self,b);ea.remove_shield_grants(self,b);fa.release_grab(self,b,'holder died')
             if 'Vehicle' in b.traits:veh.wreck(self,b,max(0,amount-old),source)
         elif old==0 and amount>0:
             b.stable=False;b.death_failure+=1
@@ -321,6 +338,7 @@ class Engine:
         return loss
     def heal(self,b,amount,source=None):
         if b.dead or b.has('Scar Soul'):return 0
+        if amount>0 and fa.block_heal_reaction(self,b):return 0
         if b.has('Inhibited'):amount//=2
         old=b.hp;b.hp=min(b.max_hp,b.hp+max(0,amount));delta=b.hp-old
         if old==0 and b.hp>0:
@@ -334,6 +352,7 @@ class Engine:
         if b.death_failure>=3:b.dead=True;self.emit('death',b)
         elif b.death_success>=3:b.stable=True;self.emit('stabilized',b)
     def positions(self,a,b,w,visible_only=False):
+        if not fa.turret_can_target(a,b.pos) or fa.skriton_pincer_blocked(a,w,b.pos):return []
         points={b.pos}
         if w.ranged and not visible_only:points|=self.exposure[a.id,b.id]
         return [p for p in sorted(points) if self.visible(a,p) and distance(a.pos,p)<=((w.long or w.normal) if w.ranged else w.normal+(5 if a.has('Phasing:'+w.name) else 0))+(10 if w.ranged and a.pos[2]-p[2]>=5 else 0)]
@@ -344,6 +363,8 @@ class Engine:
         return min(ps,key=lambda p:(self.cover_for(a,w,p),distance(a.pos,p),p))
     def cover_for(self,a,w,p):
         cover=self.board.cover(a.pos,p)
+        target_actor=next((x for x in self.actors.values() if x.active and x.pos==p),None)
+        if target_actor is not None:cover=max(cover,fa.riot_shield_cover(self,a,target_actor))
         if ('sniper-t1-b' in a.build_talents or 'Sniper half cover talent' in a.traits) and a.has('Steady Aim') and w.ranged and cover==2:cover=0
         if cover<=w.ignore_cover or (a.style=='Close Quarters Shooter' and w.ranged and distance(a.pos,p)<=15):return 0
         return cover
@@ -370,6 +391,8 @@ class Engine:
         if consume:
             if w.name in a.uses:a.uses[w.name]-=1
             if 'Loading' in w.tags:a.unloaded.add(w.name)
+        b=fa.rapid_response_intercept(self,a,b,w)
+        if b.pos!=p and self.positions(a,b,w,True):p=b.pos
         result=self.resolve_attack(a,b,w,p,adv,dis,nonlethal,damage_scale)
         if a.subclass in prog.CONSULARS and a.level>=5 and self.current==a.id and not a.uses.get('synergy_cast'):a.uses['synergy_credit']=1
         if secondary is not None and secondary.active and a.active:
@@ -410,6 +433,7 @@ class Engine:
         if a.stance=='Niman' and saber and a.has('Niman accuracy'):bonus+=2;a.effects.pop('Niman accuracy',None)
         first_target=b.id not in a.attacked_targets
         talent_bonus,talent_adv,talent_dis=te.before_attack(self,a,b,w,first_target);bonus+=talent_bonus;adv|=talent_adv;dis|=talent_dis
+        fa_bonus,fa_adv,fa_dis=fa.attack_modifiers(self,a,b,w);bonus+=fa_bonus;adv|=fa_adv;dis|=fa_dis
         if a.subclass in ('Gunslinger','Scoundrel') and a.level>=6 and first_target and self.initiative_scores.get(b.id,0)>self.initiative_scores.get(a.id,0) and not a.uses.get('shot_first:'+b.id):adv=True;a.uses['shot_first:'+b.id]=1
         if a.subclass in ('Operative','Sniper') and a.level>=14 and b.id not in self.acted_this_round:adv=True
         if any(x.active and x.team==a.team and b.has('Holo-Targeting:'+x.id) for x in self.actors.values()):bonus+=2
@@ -465,6 +489,7 @@ class Engine:
         if not hit:
             if b.stance=='Djem So':self.effect(b,'Djem So',b,1,'end')
             if saber and a.stance=='Makashi':a.uses.pop('makashi_target',None)
+            if not w.ranged:fa.melee_miss_counter(self,a,b)
             objects=[o for o in self.board.cover_objects(a.pos,p) if o.physical]
             if 'High Recoil' in w.tags and objects:self.damage_terrain(a,objects[0],w.damage.roll(self.dice),w)
             return AttackResult(hit,crit,0,n,total,cover,p)
@@ -492,6 +517,7 @@ class Engine:
         if a.has('Dark Infusion'):damage+=2
         if self.beast_enraged(a):damage+=2
         if self.ruleset=='v0.3.85' and 'Dirty Fighter' in a.traits and any(k in NEGATIVE_CONDITIONS for k in b.effects):damage+=2
+        damage+=fa.extra_damage_bonus(self,a,b,NEGATIVE_CONDITIONS)
         if b.has('Dread Mark:'+a.id) and 'dread_mark' not in a.style_used:damage+=Damage(1,6).roll(self.dice,crit);a.style_used.add('dread_mark')
         if 'heavy-payload' in w.mods and 'Vehicle' in b.traits:damage+=Damage(1,8).roll(self.dice,crit)
         damage=int(damage*damage_scale)
@@ -505,6 +531,7 @@ class Engine:
         if was_active and not b.active and a.subclass in prog.SITH and a.level>=14:a.resources['Rage']=min(8*a.scores['con'],a.resources.get('Rage',0)+40)
         if nonlethal and not b.active and 'containment-emitter' in w.mods:b.recovery_due=1200
         te.after_hit(self,a,b,w,crit)
+        fa.on_weapon_hit(self,a,b,w,crit)
         if was_active and not b.active:te.on_kill(self,a,b)
         if a.name=='Sith Assassin' and (crit or (was_active and not b.active)):ea.cull(self,a,b,damage)
         if damage>0 and b.present:ca.detonate(self,b)
@@ -609,6 +636,7 @@ class Engine:
         if 'Loading' in w.tags:a.unloaded.add(w.name)
         return self.damage_terrain(a,t,w.damage.roll(self.dice),w)
     def push(self,b,center,feet):
+        if fa.is_turret_locked(b):return
         dx=b.pos[0]-center[0];dy=b.pos[1]-center[1]
         if 'inertial-dampeners' in b.gear:feet=max(0,feet-10)
         if dx==dy==0 or b.mounted_on or b.has('Anchored') or (b.subclass in prog.INQUISITORS and b.level>=14):return

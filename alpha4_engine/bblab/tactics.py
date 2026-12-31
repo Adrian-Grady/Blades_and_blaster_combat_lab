@@ -1,5 +1,5 @@
 """Ability choices used by the competent/cautious policies. Explicit heuristic, not optimal play."""
-from . import class_actions as ca,progression as pr,enemy_actions as ea,enemy_extra as ex,force_extra as fx,gadgets_extra as gx,class_extra as cx
+from . import class_actions as ca,progression as pr,enemy_actions as ea,enemy_extra as ex,force_extra as fx,gadgets_extra as gx,class_extra as cx,faction_abilities as fa
 from .model import IllegalAction,Damage
 from .board import distance
 
@@ -20,6 +20,24 @@ def pre_turn(policy,e,a):
     if a.subclass=='Shadow' and a.bonus_left and distance(a.pos,near.pos)>a.move_left+5:attempt(pr.shadow_shift,e,a,'Explosive Movement')
     if a.subclass in pr.KNIGHTS and a.resources.get('FP',0)<a.level and a.resources.get('Focus',0)>=80:attempt(pr.convert_focus,e,a)
     if a.subclass=='Sniper' and a.bonus_left and a.uses.get('visor_target')!=near.id:attempt(ca.gadget,e,a,'Targeting Visor',near)
+    # Beasts / Criminals / Security bonus pre-turn setup
+    if a.uses.get('electrotag_by') and a.bonus_left:attempt(fa.remove_electrotag,e,a,a)
+    if a.name=='Gorger' and a.bonus_left and not a.uses.get('leap_pending') and 10<=distance(a.pos,near.pos)<=30:attempt(fa.gorger_leap_prep,e,a,near)
+    if a.name=='Security Marshal' and a.bonus_left:
+        if a.hp<a.max_hp*0.8 and not a.uses.get('emergency_shields'):attempt(fa.marshal_emergency_shields,e,a)
+        elif not a.uses.get('lockdown_point'):attempt(fa.marshal_lockdown,e,a,near.pos)
+    if a.name=='Patrol Droid' and a.bonus_left:attempt(fa.patrol_target_designation,e,a,near)
+    if a.name=='Saboteur' and a.bonus_left and distance(a.pos,near.pos)<=30:attempt(fa.saboteur_scramble,e,a,near)
+    if a.name=='Tagger' and a.bonus_left and distance(a.pos,near.pos)<=30:attempt(fa.tagger_electrotag,e,a,near)
+    if a.name=='Security Technician' and a.bonus_left and not a.uses.get('barricade'):
+        for q,_ in e.board.neighbors(a.pos):
+            if e.board.passable(q) and not any(x.active and x.pos==q for x in e.actors.values()):
+                if attempt(fa.tech_deploy_barricade,e,a,q):break
+    if a.name=='Rapid Response Officer' and a.bonus_left and distance(a.pos,near.pos)>15:
+        paths=e.board.reachable(a.pos,15,{x.pos for x in e.actors.values() if not x.dead})
+        if paths:
+            dest=min(paths,key=lambda p:distance(p,near.pos))
+            if dest!=a.pos:attempt(fa.rro_tactical_advance,e,a,paths[dest])
 
 def post_move(policy,e,a):
     if not a.active:return
@@ -38,12 +56,36 @@ def post_move(policy,e,a):
         for p in a.deployed[:]:
             if sum(distance(x.pos,p)<=10 for x in enemies)>sum(distance(x.pos,p)<=10 for x in [a]+e.allies(a) if x.active):attempt(ea.detonate,e,a,p);break
     if a.subclass=='Gunslinger' and a.bonus_left and near and a.attacked_targets:attempt(ca.offhand,e,a,near)
+    # Close-range Criminal / Security bonus actions
+    if a.name=='Cutthroat' and near and a.bonus_left and distance(a.pos,near.pos)<=5:attempt(fa.cutthroat_cheap_shot,e,a,near)
+    if a.name=='Underworld Executioner' and near and a.bonus_left:
+        if distance(a.pos,near.pos)<=5:
+            if not near.has('Disoriented'):attempt(fa.executioner_bonus,e,a,near,'pocket_sand')
+            else:attempt(fa.executioner_bonus,e,a,near,'low_blow')
+        elif distance(a.pos,near.pos)<=30:attempt(fa.executioner_bonus,e,a,near,'electro_net')
 
 def action(policy,e,a,best):
     enemies=e.enemies(a)
     if not enemies:return False
     targets=sorted(enemies,key=lambda b:(b.hp,b.id));near=min(targets,key=lambda b:distance(a.pos,b.pos))
     if a.has('Webbed') and attempt(gx.escape_web,e,a):return True
+    if a.has('Burning') and a.hp<=max(12,a.max_hp*0.4) and attempt(fa.extinguish,e,a,a):return True
+    if any(x.uses.get('grab_target')==a.id and x.uses.get('grab_kind')=='enforcer_droid' for x in e.actors.values()) and attempt(fa.escape_seize,e,a):return True
+    # Beasts / Criminals / Security signature actions
+    if a.name=='Gorger' and a.uses.get('leap_pending') and attempt(fa.gorger_leap,e,a,near):return True
+    if a.name=='Mogu' and a.uses.get('grab_kind')=='mogu' and attempt(fa.mogu_ground_slam,e,a):return True
+    if a.name=='Veteran' and a.uses.get('grab_kind')=='veteran' and attempt(fa.veteran_shock_release,e,a):return True
+    if a.name=='Security Enforcer Droid' and a.uses.get('grab_kind')=='enforcer_droid' and attempt(fa.enforcer_droid_throw,e,a):return True
+    if a.name=='Nydak' and 10<=distance(a.pos,near.pos)<=30 and attempt(fa.nydak_clumsy_leap,e,a,near):return True
+    if a.name=='Mogu' and distance(a.pos,near.pos)<=10 and near.size not in ('Large','Huge','Gargantuan') and not a.uses.get('grab_target') and attempt(fa.grab_target,e,a,near,'mogu'):return True
+    if a.name=='Rancor' and sum(distance(a.pos,x.pos)<=15 for x in enemies)>=2 and attempt(fa.rancor_sweeping_strike,e,a,near.pos):return True
+    if a.name=='Veteran' and 10<=distance(a.pos,near.pos)<=30 and attempt(fa.veteran_jetpack_charge,e,a,near):return True
+    if a.name=='Torch' and distance(a.pos,near.pos)<=20 and attempt(fa.torch_incinerate,e,a,near.pos):return True
+    if a.name=='Mercenary' and not a.uses.get('concussive_shot') and attempt(fa.mercenary_concussive_shot,e,a,near):return True
+    if a.name=='Detention Officer' and not near.has('Frozen') and distance(a.pos,near.pos)<=30 and attempt(fa.detention_restraint,e,a,near):return True
+    if a.name=='Rapid Response Officer' and not a.uses.get('stun_grenade') and sum(distance(x.pos,near.pos)<=10 for x in enemies)>=2 and attempt(fa.rro_stun_grenade,e,a,near.pos):return True
+    if a.name=='Suppressor' and not a.uses.get('suppression_point') and sum(distance(x.pos,near.pos)<=15 for x in enemies)>=2 and attempt(fa.suppressor_zone,e,a,near.pos):return True
+    if a.name=='Security Enforcer Droid' and distance(a.pos,near.pos)<=10 and not a.uses.get('grab_target') and near.size not in ('Large','Huge','Gargantuan') and attempt(fa.grab_target,e,a,near,'enforcer_droid'):return True
     if a.subclass=='Mercenary' and a.resources.get('Heat',0)>=90 and attempt(cx.vent,e,a):return True
     if a.name=='Imperial Probe Droid' and any('Vehicle' in x.traits and x.active for x in e.allies(a)) and attempt(ex.observation,e,a,near):return True
     if a.name=='Clone Trooper' and sum(distance(x.pos,near.pos)<=10 for x in enemies)>=2 and not any(distance(x.pos,near.pos)<=15 for x in [a]+e.allies(a) if x.active) and attempt(ex.thermal,e,a,near.pos):return True
@@ -139,3 +181,13 @@ def finish(policy,e,a):
     if a.subclass=='Operative' and a.bonus_left and a.resources.get('arc',0):
         for b in e.enemies(a):
             if not b.has('Stunned') and attempt(ca.gadget,e,a,'Arc Projector',b):break
+    if a.name=='Enforcer' and a.bonus_left:
+        w=next((wp for wp in a.weapons if wp.name=='Kick'),None)
+        if w:
+            for b in e.enemies(a):
+                if distance(a.pos,b.pos)<=5 and attempt(e.attack,a,b,w,mode='bonus'):break
+    if a.name=='Riot Officer' and a.bonus_left:
+        w=next((wp for wp in a.weapons if wp.name=='Shield Bash'),None)
+        if w:
+            for b in e.enemies(a):
+                if distance(a.pos,b.pos)<=5 and attempt(e.attack,a,b,w,mode='bonus'):break

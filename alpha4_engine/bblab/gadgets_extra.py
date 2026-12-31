@@ -7,8 +7,8 @@ from .board import distance
 from .geometry import circle_intersects
 from .progression import pay
 DATA={x['name']:x for x in CATALOGUE['gadgets']}
-SUPPORTED={'Flamethrower','Macro-Missile Launcher','Micro-Missile Launcher','Grappling Hook','Web Launcher','Ionic Pulsar','Carbonite Capsule','Smoke Projector','Enhanced Sensor Suite'}
-USES={'Flamethrower':2,'Macro-Missile Launcher':1,'Micro-Missile Launcher':1,'Grappling Hook':5,'Web Launcher':1,'Ionic Pulsar':1,'Carbonite Capsule':1,'Smoke Projector':2,'Enhanced Sensor Suite':1}
+SUPPORTED={'Flamethrower','Macro-Missile Launcher','Micro-Missile Launcher','Grappling Hook','Web Launcher','Ionic Pulsar','Carbonite Capsule','Smoke Projector','Enhanced Sensor Suite','Jetpack','Breaching Charge','Quick-Seal Paste'}
+USES={'Flamethrower':2,'Macro-Missile Launcher':1,'Micro-Missile Launcher':1,'Grappling Hook':5,'Web Launcher':1,'Ionic Pulsar':1,'Carbonite Capsule':1,'Smoke Projector':2,'Enhanced Sensor Suite':1,'Jetpack':1,'Breaching Charge':1,'Quick-Seal Paste':1}
 
 def equip(a,names,capacity):
     if len(names)!=len(set(names)) or not set(names)<=SUPPORTED or sum(DATA[n]['slots'] for n in names)>capacity:raise IllegalAction('invalid or unsupported gadget configuration')
@@ -35,9 +35,35 @@ def begin_use(e,a,name):
 
 def cast(e,a,name,point=None,target=None,*,undefined_range=None):
     from .enemy_actions import purge_interrupt
+    from . import faction_abilities as fa
     if name not in SUPPORTED:raise IllegalAction('unsupported gadget')
     if name=='Enhanced Sensor Suite':
-        begin_use(e,a,name);e.effect(a,'Enhanced Sensor Suite',a,300,'start');return
+        begin_use(e,a,name)
+        if fa.vornskyr_interrupt(e,a):return
+        e.effect(a,'Enhanced Sensor Suite',a,300,'start');return
+    if name=='Jetpack':
+        begin_use(e,a,name)
+        if fa.vornskyr_interrupt(e,a):return
+        a.move_left+=45;a.safe_move=max(a.safe_move,45);return
+    if name=='Quick-Seal Paste':
+        from .board import Terrain
+        if point is None or distance(a.pos,point)>5 or not e.board.passable(point):raise IllegalAction('invalid paste cell')
+        begin_use(e,a,name)
+        if fa.vornskyr_interrupt(e,a):return
+        e.board.terrain.append(Terrain(f'paste:{a.id}:{a.turn}',frozenset({(point[0],point[1])}),30,2,False,True));return
+    if name=='Breaching Charge':
+        from .geometry import directional_intersects
+        if point is None or distance(a.pos,point)>5:raise IllegalAction('invalid breach point')
+        begin_use(e,a,name)
+        if fa.vornskyr_interrupt(e,a):return
+        n=Damage(2,6).roll(e.dice)
+        for t in list(e.board.terrain):
+            if any(distance(point,(x,y,t.base_z))<=5 for x,y in t.cells):e.damage_terrain(a,t,max(n,30),explosive=True)
+        for b in list(e.actors.values()):
+            if b.active and b.id!=a.id and directional_intersects(a.pos,point,b.pos,20,'cone',b.size):
+                ok=e.save(b,'dex',dc(a)+e.gadget_dc_bonus(a,b),e.board.cover(point,b.pos))
+                e.hurt(b,n//2 if ok else n,a,kind='gadget')
+        purge_interrupt(e,a);return
     rng={'Flamethrower':60,'Macro-Missile Launcher':60,'Micro-Missile Launcher':60,'Grappling Hook':30,'Ionic Pulsar':30,'Carbonite Capsule':45}.get(name,undefined_range)
     if rng is None:raise IllegalAction('scenario must specify range')
     if name=='Grappling Hook':
@@ -45,6 +71,7 @@ def cast(e,a,name,point=None,target=None,*,undefined_range=None):
         point=target.pos
     if point is None or distance(a.pos,point)>rng+(10 if a.pos[2]-point[2]>=5 else 0) or not e.visible(a,point):raise IllegalAction('invalid gadget target')
     begin_use(e,a,name)
+    if fa.vornskyr_interrupt(e,a):return
     if name=='Smoke Projector':
         # 10x10ft square, 6 caster turns. Board stores smoke separately from physical obstacles.
         e.smoke.append((a.id,a.turn+6,point,5,True));purge_interrupt(e,a);return
@@ -67,7 +94,7 @@ def cast(e,a,name,point=None,target=None,*,undefined_range=None):
         if name=='Ionic Pulsar' and 'Droid' not in b.traits:continue
         if name=='Carbonite Capsule' and b.team==a.team:continue # source says enemies
         stat='str' if name in ('Web Launcher','Carbonite Capsule') else 'con' if name=='Ionic Pulsar' else 'dex'
-        ok=e.save(b,stat,dc(a),e.board.cover(point,b.pos),dis='powertech-t3-b' in a.build_talents and b.team!=a.team)
+        ok=e.save(b,stat,dc(a)+e.gadget_dc_bonus(a,b),e.board.cover(point,b.pos),dis='powertech-t3-b' in a.build_talents and b.team!=a.team)
         if n:e.hurt(b,n if name=='Carbonite Capsule' else n//2 if ok and 'Missile' in name else 0 if ok else n,a,kind='gadget')
         if not ok and b.active and name in ('Web Launcher','Carbonite Capsule'):
             effect='Webbed' if name=='Web Launcher' else 'Frozen';e.effect(b,effect,b,100000 if name=='Web Launcher' else 2,'end',a)
