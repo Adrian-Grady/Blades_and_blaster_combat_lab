@@ -68,15 +68,24 @@ def main() -> int:
         return 0
 
     if check:
+        remote_sha = gl.fetch_remote_sha(timeout=6)
+        if remote_sha and gl.REMOTE_SHA:
+            if remote_sha == gl.REMOTE_SHA:
+                print(f"OK: loaded v{gl.VERSION} @ {gl.REMOTE_SHA[:7]} ({gl.SOURCE}) matches GitHub")
+                return 0
+            print(f"OUTDATED: loaded v{gl.VERSION} @ {gl.REMOTE_SHA[:7]} != GitHub @ {remote_sha[:7]}")
+            return 2
         remote_ver = gl.fetch_remote_version()
-        if remote_ver == gl.VERSION:
+        if remote_ver == gl.VERSION and not remote_sha:
             print(f"OK: loaded v{gl.VERSION} ({gl.SOURCE}) matches GitHub v{remote_ver}")
             return 0
-        print(f"OUTDATED: loaded v{gl.VERSION} ({gl.SOURCE}) < GitHub v{remote_ver}")
+        sha_info = f" @ {remote_sha[:7]}" if remote_sha else ""
+        print(f"OUTDATED: loaded v{gl.VERSION} ({gl.SOURCE}) vs GitHub v{remote_ver}{sha_info} (missing commit SHA)")
         return 2
 
     bundle = gl.sync_from_github(write_committed_snapshot=write_snap)
-    print(f"Synced v{bundle['version']} directly from GitHub:")
+    sha_tag = f" @ {bundle['remote_sha'][:7]}" if bundle.get("remote_sha") else ""
+    print(f"Synced v{bundle['version']}{sha_tag} directly from GitHub:")
     print(f"  url:   {gl.REMOTE_BASE_URL}")
     print(f"  cache: {gl.CACHE_PATH}")
     if write_snap:

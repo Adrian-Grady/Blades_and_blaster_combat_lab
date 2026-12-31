@@ -29,7 +29,10 @@ ENGINE_DIR = Path(__file__).resolve().parent / "alpha4_engine"
 if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 
+# Pull any newer GitHub commit before importing catalogue/ENEMIES so changes apply on first launch.
 from bblab import gamedata_loader as gl  # noqa: E402
+if __name__ == "__main__" and gl.auto_refresh_cache(timeout=4):
+    gl.reload_bundle()
 from bblab.catalogue import ENEMIES  # noqa: E402
 from bblab.day_runner import DayStage, run_day_route  # noqa: E402
 from bblab.encounter_generator import (  # noqa: E402
@@ -53,7 +56,7 @@ PRESET_LEVELS = ["Pregen (L5)"] + [str(x) for x in LEVELS]
 APPROACHES = ["generalist", "combat", "utility"]
 AI_MODES = ["competent", "coordinated", "cautious", "basic"]
 OBJECTIVES = ["clear", "extract", "hold"]
-RULESET_VERSION = f"v{gl.VERSION}"
+RULESET_VERSION = f"v{gl.VERSION}" + (f" @ {gl.REMOTE_SHA[:7]}" if gl.REMOTE_SHA else "")
 if gl.SOURCE.startswith("local:"):
     DATA_MODE = "local override"
 elif gl.SOURCE.startswith("github-cache:"):
@@ -712,16 +715,16 @@ class CombatLabApp(tk.Tk):
 
         def _check() -> None:
             try:
-                remote_ver = gl.fetch_remote_version(timeout=5)
+                remote_sha = gl.fetch_remote_sha(timeout=5)
             except Exception:
                 return
-            if remote_ver != gl.VERSION:
+            if remote_sha and remote_sha != gl.REMOTE_SHA:
                 try:
-                    gl.sync_from_github(timeout=12)
+                    bundle = gl.sync_from_github(timeout=12, ref_sha=remote_sha)
                 except Exception as exc:
-                    self.after(0, self.lbl_sync_status.configure, {"text": f"GitHub v{remote_ver} found (sync failed: {exc})"})
+                    self.after(0, self.lbl_sync_status.configure, {"text": f"GitHub @ {remote_sha[:7]} found (sync failed: {exc})"})
                     return
-                msg = f"Updated cache from GitHub to v{remote_ver} — relaunch to load"
+                msg = f"Updated cache to v{bundle['version']} @ {remote_sha[:7]} — relaunch to load"
                 self.after(0, lambda: (self.lbl_sync_status.configure(text=msg), self.lbl_status.configure(text=msg)))
 
         threading.Thread(target=_check, daemon=True).start()
@@ -732,15 +735,16 @@ class CombatLabApp(tk.Tk):
 
         def _sync() -> None:
             try:
-                remote_ver = gl.fetch_remote_version(timeout=6)
-                if not force and remote_ver == gl.VERSION:
-                    self.after(0, lambda: (self.btn_sync_gh.configure(state=tk.NORMAL), self.lbl_sync_status.configure(text=f"Already up to date (v{gl.VERSION}).")))
+                remote_sha = gl.fetch_remote_sha(timeout=6)
+                if not force and remote_sha and remote_sha == gl.REMOTE_SHA:
+                    self.after(0, lambda: (self.btn_sync_gh.configure(state=tk.NORMAL), self.lbl_sync_status.configure(text=f"Already up to date (v{gl.VERSION} @ {remote_sha[:7]}).")))
                     return
-                bundle = gl.sync_from_github(timeout=15)
-                if bundle["version"] == gl.VERSION:
-                    msg = f"Refreshed v{bundle['version']} from GitHub cache."
+                bundle = gl.sync_from_github(timeout=15, ref_sha=remote_sha)
+                sha_tag = f" @ {bundle['remote_sha'][:7]}" if bundle.get("remote_sha") else ""
+                if bundle.get("remote_sha") and bundle.get("remote_sha") == gl.REMOTE_SHA:
+                    msg = f"Refreshed v{bundle['version']}{sha_tag} from GitHub cache."
                 else:
-                    msg = f"Pulled v{bundle['version']} from GitHub — relaunch to load!"
+                    msg = f"Pulled v{bundle['version']}{sha_tag} from GitHub — relaunch to load!"
                 self.after(0, lambda: (self.btn_sync_gh.configure(state=tk.NORMAL), self.lbl_sync_status.configure(text=msg), self.lbl_status.configure(text=msg)))
             except Exception as exc:
                 self.after(0, lambda: (self.btn_sync_gh.configure(state=tk.NORMAL), self.lbl_sync_status.configure(text=f"Sync failed: {exc}")))

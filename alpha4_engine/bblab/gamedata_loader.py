@@ -318,10 +318,35 @@ def load_from_dir(gd_dir: Path) -> dict[str, Any]:
     return load_from_texts(texts, f"local:{gd_dir}")
 
 
-def _http_get_text(url: str, timeout: int = 12) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "BBCombatLab/1.0"})
+def _github_parts(base_url: str = REMOTE_BASE_URL) -> tuple[str, str, str, str] | None:
+    """Parse (owner, repo, ref, subdir) from a raw.githubusercontent.com URL."""
+    m = re.match(
+        r"^https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+?)/?$",
+        base_url.rstrip("/"),
+    )
+    if not m:
+        return None
+    return m.group(1), m.group(2), m.group(3), m.group(4)
+
+
+def _http_get_text(url: str, timeout: int = 12, headers: dict[str, str] | None = None) -> str:
+    hdrs = {"User-Agent": "BBCombatLab/1.0"}
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, headers=hdrs)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read().decode("utf-8")
+
+
+def fetch_remote_sha(base_url: str = REMOTE_BASE_URL, timeout: int = 4) -> str | None:
+    """Fetch the latest commit SHA for the configured GitHub branch (40-byte response)."""
+    parts = _github_parts(base_url)
+    if not parts:
+        return None
+    owner, repo, ref, _subdir = parts
+    api_url = f"https://api.github.com/repos/{owner}/{repo}/commits/{ref}"
+    sha = _http_get_text(api_url, timeout=timeout, headers={"Accept": "application/vnd.github.sha"}).strip()
+    return sha if re.fullmatch(r"[0-9a-f]{40}", sha) else None
 
 
 def fetch_remote_version(base_url: str = REMOTE_BASE_URL, timeout: int = 6) -> str:
@@ -330,11 +355,24 @@ def fetch_remote_version(base_url: str = REMOTE_BASE_URL, timeout: int = 6) -> s
     return parse_version(cl_text)
 
 
-def fetch_from_github(base_url: str = REMOTE_BASE_URL, timeout: int = 12) -> dict[str, Any]:
-    """Download and parse all game-data/*.ts files directly from GitHub."""
+def fetch_from_github(base_url: str = REMOTE_BASE_URL, timeout: int = 12, ref_sha: str | None = None) -> dict[str, Any]:
+    """Download and parse all game-data/*.ts files directly from GitHub.
+
+    When ref_sha is known, fetches from that exact commit URL to bypass GitHub's
+    ~5-minute raw CDN cache on branch URLs.
+    """
     root = base_url.rstrip("/")
-    texts = {name: _http_get_text(f"{root}/{name}", timeout=timeout) for name in GAMEDATA_FILES}
-    return load_from_texts(texts, f"github:{root}")
+    parts = _github_parts(root)
+    if ref_sha and parts:
+        owner, repo, _ref, subdir = parts
+        fetch_root = f"https://raw.githubusercontent.com/{owner}/{repo}/{ref_sha}/{subdir}"
+    else:
+        fetch_root = root
+    texts = {name: _http_get_text(f"{fetch_root}/{name}", timeout=timeout) for name in GAMEDATA_FILES}
+    bundle = load_from_texts(texts, f"github:{root}")
+    if ref_sha:
+        bundle["remote_sha"] = ref_sha
+    return bundle
 
 
 def _write_bundle(bundle: dict[str, Any], dest: Path) -> None:
@@ -348,13 +386,48 @@ def sync_from_github(
     dest: Path = CACHE_PATH,
     write_committed_snapshot: bool = False,
     timeout: int = 12,
+    ref_sha: str | None = None,
 ) -> dict[str, Any]:
     """Pull directly from GitHub and write local cache (and optionally bundled snapshot)."""
-    bundle = fetch_from_github(base_url=base_url, timeout=timeout)
+    if ref_sha is None:
+        try:
+            ref_sha = fetch_remote_sha(base_url=base_url, timeout=min(timeout, 5))
+        except Exception:
+            ref_sha = None
+    bundle = fetch_from_github(base_url=base_url, timeout=timeout, ref_sha=ref_sha)
     _write_bundle(bundle, dest)
     if write_committed_snapshot:
         _write_bundle(bundle, SNAPSHOT_PATH)
     return bundle
+
+
+def auto_refresh_cache(base_url: str = REMOTE_BASE_URL, timeout: int = 4) -> bool:
+    """Check GitHub commit SHA before startup and refresh cache immediately if newer.
+
+    Returns True if a newer commit was pulled into CACHE_PATH; silently returns False
+    when offline, rate-limited, or overridden by BB_GAMEDATA_DIR.
+    """
+    if _resolve_gamedata_dir() is not None or os.environ.get("BB_NO_AUTO_SYNC"):
+        return False
+    try:
+        remote_sha = fetch_remote_sha(base_url=base_url, timeout=timeout)
+    except Exception:
+        return False
+    if not remote_sha:
+        return False
+    cached_sha = None
+    if CACHE_PATH.is_file():
+        try:
+            cached_sha = json.loads(CACHE_PATH.read_text(encoding="utf-8")).get("remote_sha")
+        except Exception:
+            cached_sha = None
+    if cached_sha == remote_sha:
+        return False
+    try:
+        sync_from_github(base_url=base_url, timeout=12, ref_sha=remote_sha)
+        return True
+    except Exception:
+        return False
 
 
 def write_snapshot(dest: Path = SNAPSHOT_PATH, gd_dir: Path | str | None = None) -> dict[str, Any]:
@@ -384,9 +457,26 @@ def _load_bundle() -> dict[str, Any]:
     )
 
 
+def reload_bundle() -> dict[str, Any]:
+    """Reload module-level dataset globals from disk (used after auto_refresh_cache)."""
+    global BUNDLE, VERSION, REMOTE_SHA, SOURCE, CLASSES, EQUIPMENT, ENEMIES, RULES, WEAPON_MODS, ARMOR_MODS
+    BUNDLE = _load_bundle()
+    VERSION = BUNDLE["version"]
+    REMOTE_SHA = BUNDLE.get("remote_sha")
+    SOURCE = BUNDLE["source"]
+    CLASSES = BUNDLE["classes"]
+    EQUIPMENT = BUNDLE["equipment"]
+    ENEMIES = BUNDLE["enemies"]
+    RULES = BUNDLE["rules"]
+    WEAPON_MODS = {x["id"]: x for x in EQUIPMENT["weaponModifications"]}
+    ARMOR_MODS = {x["id"]: x for x in EQUIPMENT["armorModifications"]}
+    return BUNDLE
+
+
 # Module-level loaded dataset (portable across all machines; no hardcoded local repo path).
 BUNDLE: dict[str, Any] = _load_bundle()
 VERSION: str = BUNDLE["version"]
+REMOTE_SHA: str | None = BUNDLE.get("remote_sha")
 SOURCE: str = BUNDLE["source"]
 CLASSES: dict[str, Any] = BUNDLE["classes"]
 EQUIPMENT: dict[str, Any] = BUNDLE["equipment"]
