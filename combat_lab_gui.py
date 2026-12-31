@@ -52,7 +52,12 @@ APPROACHES = ["generalist", "combat", "utility"]
 AI_MODES = ["competent", "coordinated", "cautious", "basic"]
 OBJECTIVES = ["clear", "extract", "hold"]
 RULESET_VERSION = f"v{gl.VERSION}"
-DATA_MODE = "snapshot" if gl.SOURCE.startswith("bundled:") else "live repo"
+if gl.SOURCE.startswith("local:"):
+    DATA_MODE = "local override"
+elif gl.SOURCE.startswith("github-cache:"):
+    DATA_MODE = "github cache"
+else:
+    DATA_MODE = "snapshot"
 DIFFICULTIES = [
     ("Easy (50%)", 50),
     ("Moderate (75%)", 75),
@@ -119,6 +124,8 @@ class CombatLabApp(tk.Tk):
         self._sync_gen_styles()
         self._sync_day_styles()
         self._refresh_stage_list()
+        # Non-blocking background check against GitHub main so updates pull automatically.
+        self.after(300, self._start_github_check)
 
     def _build_ui(self) -> None:
         paned = ttk.Panedwindow(self, orient=tk.HORIZONTAL)
@@ -509,6 +516,13 @@ class CombatLabApp(tk.Tk):
         wrap.columnconfigure(0, weight=1)
 
     def _build_notes_tab(self, parent: ttk.Frame) -> None:
+        bar = ttk.Frame(parent)
+        bar.pack(fill=tk.X, pady=(0, 8))
+        self.btn_sync_gh = ttk.Button(bar, text="Pull Latest from GitHub", command=lambda: self._start_github_sync(force=True))
+        self.btn_sync_gh.pack(side=tk.LEFT)
+        self.lbl_sync_status = ttk.Label(bar, text=f"Remote: {gl.REMOTE_BASE_URL}", foreground="#555555")
+        self.lbl_sync_status.pack(side=tk.LEFT, padx=(8, 0))
+
         text = (
             f"Blades & Blasters Combat Lab — {RULESET_VERSION} (No Legacy v0.3.30 Balance)\n"
             "==================================================================\n\n"
@@ -518,8 +532,9 @@ class CombatLabApp(tk.Tk):
             f"{len(gl.EQUIPMENT['armors'])} armors, {len(gl.EQUIPMENT['armorModifications'])} armor mods,\n"
             f"  {len(gl.EQUIPMENT['forceAbilities'])} Force abilities, {len(gl.EQUIPMENT['gadgets'])} gadgets, "
             f"{len(gl.RULES['conditions'])} conditions.\n"
-            "  Reads client/src/lib/game-data/*.ts directly when BladesAndBlasters\n"
-            "  is present (or BB_GAMEDATA_DIR is set); falls back to bundled snapshot.\n\n"
+            "  Pulls directly from GitHub on any machine (cached in gitignored\n"
+            "  alpha4_engine/data/gamedata_cache.json), with bundled offline snapshot\n"
+            "  fallback and optional BB_GAMEDATA_DIR override for local development.\n\n"
             "• Current ruleset always active (no legacy v0.3.30 toggle):\n"
             "  - Recovery: Short Rest raises HP to half max (no Hit Dice spent);\n"
             "    supplied Long Rest restores full HP/pools and removes 2 Exhaustion;\n"
@@ -533,13 +548,53 @@ class CombatLabApp(tk.Tk):
             "• All 29 Beasts, Criminals & Security Forces abilities encoded in\n"
             "  bblab/faction_abilities.py and wired into AI tactics.\n"
             "• Exact port of website ±10% encounter generator & Day Attrition runner.\n"
-            "• Run `python alpha4_engine/sync_gamedata.py` to refresh the offline\n"
-            "  fallback snapshot (or `--check` to verify parity)."
+            "• CLI: `python alpha4_engine/sync_gamedata.py` (--check / --snapshot)."
         )
         lbl = tk.Text(parent, wrap=tk.WORD, font=("Segoe UI", 10), relief=tk.FLAT, height=22)
         lbl.insert("1.0", text)
         lbl.configure(state=tk.DISABLED, background=self.cget("background"))
         lbl.pack(fill=tk.BOTH, expand=True)
+
+    def _start_github_check(self) -> None:
+        if gl.SOURCE.startswith("local:"):
+            return
+
+        def _check() -> None:
+            try:
+                remote_ver = gl.fetch_remote_version(timeout=5)
+            except Exception:
+                return
+            if remote_ver != gl.VERSION:
+                try:
+                    gl.sync_from_github(timeout=12)
+                except Exception as exc:
+                    self.after(0, self.lbl_sync_status.configure, {"text": f"GitHub v{remote_ver} found (sync failed: {exc})"})
+                    return
+                msg = f"Updated cache from GitHub to v{remote_ver} — relaunch to load"
+                self.after(0, lambda: (self.lbl_sync_status.configure(text=msg), self.lbl_status.configure(text=msg)))
+
+        threading.Thread(target=_check, daemon=True).start()
+
+    def _start_github_sync(self, force: bool = False) -> None:
+        self.btn_sync_gh.configure(state=tk.DISABLED)
+        self.lbl_sync_status.configure(text="Checking GitHub…")
+
+        def _sync() -> None:
+            try:
+                remote_ver = gl.fetch_remote_version(timeout=6)
+                if not force and remote_ver == gl.VERSION:
+                    self.after(0, lambda: (self.btn_sync_gh.configure(state=tk.NORMAL), self.lbl_sync_status.configure(text=f"Already up to date (v{gl.VERSION}).")))
+                    return
+                bundle = gl.sync_from_github(timeout=15)
+                if bundle["version"] == gl.VERSION:
+                    msg = f"Refreshed v{bundle['version']} from GitHub cache."
+                else:
+                    msg = f"Pulled v{bundle['version']} from GitHub — relaunch to load!"
+                self.after(0, lambda: (self.btn_sync_gh.configure(state=tk.NORMAL), self.lbl_sync_status.configure(text=msg), self.lbl_status.configure(text=msg)))
+            except Exception as exc:
+                self.after(0, lambda: (self.btn_sync_gh.configure(state=tk.NORMAL), self.lbl_sync_status.configure(text=f"Sync failed: {exc}")))
+
+        threading.Thread(target=_sync, daemon=True).start()
 
     # ---------------- Custom Builder & Generator Handlers ----------------
     def _sync_gen_styles(self) -> None:

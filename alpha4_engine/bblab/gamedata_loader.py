@@ -1,30 +1,51 @@
 """Zero-dependency loader that reads Blades & Blasters game-data/*.ts directly.
 
+Works on any machine with no hardcoded local filesystem layout.
+
 Discovery priority:
-1. BB_GAMEDATA_DIR environment variable (repo root or .../client/src/lib/game-data)
-2. Sibling local repo (../../BladesAndBlasters/SWRPG/client/src/lib/game-data)
+1. BB_GAMEDATA_DIR environment variable (optional local dev override)
+2. Local GitHub cache (alpha4_engine/data/gamedata_cache.json, gitignored)
 3. Bundled offline snapshot (alpha4_engine/data/gamedata_snapshot.json)
 
-Whenever the user pulls or edits the main Blades & Blasters repository, Combat Lab
-picks up the updated stats, enemies, classes, talents, stances, weapons, armor,
-modifications, gadgets, Force abilities, and rules automatically with no manual sync.
+Remote source:
+    https://raw.githubusercontent.com/blades-and-blasters/blades-and-blasters.github.io/main/client/src/lib/game-data
+    (override with BB_GAMEDATA_URL)
+
+Run `python alpha4_engine/sync_gamedata.py` (or use the GUI's Sync GitHub button /
+automatic background check) to pull the latest data directly from GitHub.
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import urllib.request
 from pathlib import Path
 from typing import Any
 
 PKG_DIR = Path(__file__).resolve().parent
 ENGINE_DIR = PKG_DIR.parent
 DATA_DIR = ENGINE_DIR / "data"
+CACHE_PATH = DATA_DIR / "gamedata_cache.json"
 SNAPSHOT_PATH = DATA_DIR / "gamedata_snapshot.json"
 
-DEFAULT_SIBLING_CANDIDATES = (
-    ENGINE_DIR.parent.parent / "BladesAndBlasters" / "SWRPG" / "client" / "src" / "lib" / "game-data",
-    ENGINE_DIR.parent.parent / "blades-and-blasters.github.io" / "client" / "src" / "lib" / "game-data",
+REMOTE_BASE_URL = (
+    os.environ.get("BB_GAMEDATA_URL")
+    or "https://raw.githubusercontent.com/blades-and-blasters/blades-and-blasters.github.io/main/client/src/lib/game-data"
+).rstrip("/")
+
+GAMEDATA_FILES = (
+    "changelog.ts",
+    "classes.ts",
+    "talents.ts",
+    "stances.ts",
+    "weapons.ts",
+    "armor.ts",
+    "speeders.ts",
+    "force-abilities.ts",
+    "gadgets.ts",
+    "enemies.ts",
+    "rules.ts",
 )
 
 # ---------------------------------------------------------------------------
@@ -90,7 +111,6 @@ class _TSLiteralParser:
             saved = self.pos
             self.pos += 3
             self._skip_ws_and_comments()
-            # Consume simple type token like `const` or `Foo[]`.
             while self.pos < self.n and (self.src[self.pos].isalnum() or self.src[self.pos] in "_[]<>|&"):
                 self.pos += 1
             self._skip_ws_and_comments()
@@ -220,7 +240,6 @@ def parse_export(ts_source: str, export_name: str) -> Any:
     m = pat.search(ts_source)
     if not m:
         raise KeyError(f"Export {export_name!r} not found")
-    # Find the assignment '=' at bracket depth 0 (skipping type annotations like `Foo<A = B>`).
     i = m.end()
     n = len(ts_source)
     depth = 0
@@ -239,6 +258,43 @@ def parse_export(ts_source: str, export_name: str) -> Any:
     return _TSLiteralParser(ts_source, i).parse_value()
 
 
+def parse_version(changelog_ts: str) -> str:
+    ver_m = re.search(r'version\s*:\s*"([^"]+)"', changelog_ts)
+    return ver_m.group(1) if ver_m else "unknown"
+
+
+def load_from_texts(texts: dict[str, str], source: str) -> dict[str, Any]:
+    """Parse a full game-data bundle from a mapping of filename -> TS source text."""
+    version = parse_version(texts["changelog.ts"])
+    return {
+        "version": version,
+        "source": source,
+        "classes": {
+            "classes": parse_export(texts["classes.ts"], "classes"),
+            "talentTrees": parse_export(texts["talents.ts"], "talentTrees"),
+            "fightingStyles": parse_export(texts["stances.ts"], "fightingStyles"),
+            "lightsaberStances": parse_export(texts["stances.ts"], "lightsaberStances"),
+        },
+        "equipment": {
+            "weapons": parse_export(texts["weapons.ts"], "weapons"),
+            "armors": parse_export(texts["armor.ts"], "armors"),
+            "weaponModifications": parse_export(texts["weapons.ts"], "weaponModifications"),
+            "armorModifications": parse_export(texts["armor.ts"], "armorModifications"),
+            "speeders": parse_export(texts["speeders.ts"], "speeders"),
+            "speederModules": parse_export(texts["speeders.ts"], "speederModules"),
+            "forceAbilities": parse_export(texts["force-abilities.ts"], "forceAbilities"),
+            "gadgets": parse_export(texts["gadgets.ts"], "gadgets"),
+        },
+        "enemies": parse_export(texts["enemies.ts"], "enemies"),
+        "rules": {
+            "version": version,
+            "conditions": parse_export(texts["rules.ts"], "conditions"),
+            "coreRules": parse_export(texts["rules.ts"], "coreRules"),
+            "suppliesSystem": parse_export(texts["rules.ts"], "suppliesSystem"),
+        },
+    }
+
+
 def _resolve_gamedata_dir(explicit: Path | str | None = None) -> Path | None:
     candidates: list[Path] = []
     if explicit:
@@ -246,8 +302,6 @@ def _resolve_gamedata_dir(explicit: Path | str | None = None) -> Path | None:
     env_dir = os.environ.get("BB_GAMEDATA_DIR")
     if env_dir:
         candidates.append(Path(env_dir))
-    candidates.extend(DEFAULT_SIBLING_CANDIDATES)
-
     for raw in candidates:
         p = raw.expanduser()
         if (p / "enemies.ts").is_file() and (p / "rules.ts").is_file():
@@ -259,80 +313,78 @@ def _resolve_gamedata_dir(explicit: Path | str | None = None) -> Path | None:
 
 
 def load_from_dir(gd_dir: Path) -> dict[str, Any]:
-    """Read the full live Blades & Blasters combat/catalogue dataset from game-data/*.ts."""
-    def rd(filename: str) -> str:
-        return (gd_dir / filename).read_text(encoding="utf-8")
+    """Read the full live Blades & Blasters dataset from a local game-data/*.ts directory."""
+    texts = {name: (gd_dir / name).read_text(encoding="utf-8") for name in GAMEDATA_FILES}
+    return load_from_texts(texts, f"local:{gd_dir}")
 
-    cl_src = rd("changelog.ts")
-    ver_m = re.search(r'version\s*:\s*"([^"]+)"', cl_src)
-    version = ver_m.group(1) if ver_m else "unknown"
 
-    classes_src = rd("classes.ts")
-    talents_src = rd("talents.ts")
-    stances_src = rd("stances.ts")
-    weapons_src = rd("weapons.ts")
-    armor_src = rd("armor.ts")
-    speeders_src = rd("speeders.ts")
-    force_src = rd("force-abilities.ts")
-    gadgets_src = rd("gadgets.ts")
-    enemies_src = rd("enemies.ts")
-    rules_src = rd("rules.ts")
+def _http_get_text(url: str, timeout: int = 12) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "BBCombatLab/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8")
 
-    return {
-        "version": version,
-        "source": str(gd_dir),
-        "classes": {
-            "classes": parse_export(classes_src, "classes"),
-            "talentTrees": parse_export(talents_src, "talentTrees"),
-            "fightingStyles": parse_export(stances_src, "fightingStyles"),
-            "lightsaberStances": parse_export(stances_src, "lightsaberStances"),
-        },
-        "equipment": {
-            "weapons": parse_export(weapons_src, "weapons"),
-            "armors": parse_export(armor_src, "armors"),
-            "weaponModifications": parse_export(weapons_src, "weaponModifications"),
-            "armorModifications": parse_export(armor_src, "armorModifications"),
-            "speeders": parse_export(speeders_src, "speeders"),
-            "speederModules": parse_export(speeders_src, "speederModules"),
-            "forceAbilities": parse_export(force_src, "forceAbilities"),
-            "gadgets": parse_export(gadgets_src, "gadgets"),
-        },
-        "enemies": parse_export(enemies_src, "enemies"),
-        "rules": {
-            "version": version,
-            "conditions": parse_export(rules_src, "conditions"),
-            "coreRules": parse_export(rules_src, "coreRules"),
-            "suppliesSystem": parse_export(rules_src, "suppliesSystem"),
-        },
-    }
+
+def fetch_remote_version(base_url: str = REMOTE_BASE_URL, timeout: int = 6) -> str:
+    """Fetch only changelog.ts from GitHub to check the current remote version."""
+    cl_text = _http_get_text(f"{base_url.rstrip('/')}/changelog.ts", timeout=timeout)
+    return parse_version(cl_text)
+
+
+def fetch_from_github(base_url: str = REMOTE_BASE_URL, timeout: int = 12) -> dict[str, Any]:
+    """Download and parse all game-data/*.ts files directly from GitHub."""
+    root = base_url.rstrip("/")
+    texts = {name: _http_get_text(f"{root}/{name}", timeout=timeout) for name in GAMEDATA_FILES}
+    return load_from_texts(texts, f"github:{root}")
+
+
+def _write_bundle(bundle: dict[str, Any], dest: Path) -> None:
+    payload = {k: v for k, v in bundle.items() if k != "source"}
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def sync_from_github(
+    base_url: str = REMOTE_BASE_URL,
+    dest: Path = CACHE_PATH,
+    write_committed_snapshot: bool = False,
+    timeout: int = 12,
+) -> dict[str, Any]:
+    """Pull directly from GitHub and write local cache (and optionally bundled snapshot)."""
+    bundle = fetch_from_github(base_url=base_url, timeout=timeout)
+    _write_bundle(bundle, dest)
+    if write_committed_snapshot:
+        _write_bundle(bundle, SNAPSHOT_PATH)
+    return bundle
+
+
+def write_snapshot(dest: Path = SNAPSHOT_PATH, gd_dir: Path | str | None = None) -> dict[str, Any]:
+    resolved = _resolve_gamedata_dir(gd_dir)
+    if resolved is None:
+        raise FileNotFoundError("No local game-data directory specified or found via BB_GAMEDATA_DIR.")
+    bundle = load_from_dir(resolved)
+    _write_bundle(bundle, dest)
+    return bundle
 
 
 def _load_bundle() -> dict[str, Any]:
     gd_dir = _resolve_gamedata_dir()
     if gd_dir is not None:
         return load_from_dir(gd_dir)
+    if CACHE_PATH.is_file():
+        data = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+        data["source"] = f"github-cache:{CACHE_PATH.name}"
+        return data
     if SNAPSHOT_PATH.is_file():
         data = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8"))
-        data["source"] = f"bundled:{SNAPSHOT_PATH.name}"
+        data["source"] = f"snapshot:{SNAPSHOT_PATH.name}"
         return data
     raise FileNotFoundError(
-        "Could not locate Blades & Blasters game-data/*.ts or bundled gamedata_snapshot.json. "
-        "Set BB_GAMEDATA_DIR to your Blades & Blasters game-data directory."
+        "Could not locate Blades & Blasters game data. Run `python alpha4_engine/sync_gamedata.py` "
+        "to pull from GitHub or set BB_GAMEDATA_DIR."
     )
 
 
-def write_snapshot(dest: Path = SNAPSHOT_PATH, gd_dir: Path | str | None = None) -> dict[str, Any]:
-    resolved = _resolve_gamedata_dir(gd_dir)
-    if resolved is None:
-        raise FileNotFoundError("No live game-data directory found to snapshot.")
-    bundle = load_from_dir(resolved)
-    payload = {k: v for k, v in bundle.items() if k != "source"}
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-    return bundle
-
-
-# Module-level loaded dataset (automatically live when BladesAndBlasters repo is present).
+# Module-level loaded dataset (portable across all machines; no hardcoded local repo path).
 BUNDLE: dict[str, Any] = _load_bundle()
 VERSION: str = BUNDLE["version"]
 SOURCE: str = BUNDLE["source"]

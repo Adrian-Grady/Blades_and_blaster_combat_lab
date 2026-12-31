@@ -12,15 +12,21 @@ from bblab.operations import rest
 
 
 class TestLiveGamedataAndV0385Rules(unittest.TestCase):
-    def test_snapshot_parity_with_live_repo(self):
-        gd_dir = gl._resolve_gamedata_dir()
+    def test_portable_snapshot_and_no_hardcoded_local_dependency(self):
         self.assertTrue(gl.SNAPSHOT_PATH.is_file())
         snap = json.loads(gl.SNAPSHOT_PATH.read_text(encoding="utf-8"))
         self.assertEqual(snap["version"], gl.VERSION)
-        if gd_dir is not None:
-            live = gl.load_from_dir(gd_dir)
-            payload = {k: v for k, v in live.items() if k != "source"}
-            self.assertEqual(snap, payload)
+        self.assertGreaterEqual(len(snap["enemies"]), 70)
+        self.assertEqual(len(snap["rules"]["conditions"]), 15)
+        self.assertIn("raw.githubusercontent.com/blades-and-blasters", gl.REMOTE_BASE_URL)
+        # Verify _resolve_gamedata_dir ignores hardcoded developer paths when BB_GAMEDATA_DIR is unset.
+        import os
+        prev = os.environ.pop("BB_GAMEDATA_DIR", None)
+        try:
+            self.assertIsNone(gl._resolve_gamedata_dir())
+        finally:
+            if prev is not None:
+                os.environ["BB_GAMEDATA_DIR"] = prev
 
     def test_armor_mods_reflect_v0385(self):
         self.assertIn("airtight-seals", gear.ARMOR_MODS)

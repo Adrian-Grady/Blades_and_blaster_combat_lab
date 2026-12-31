@@ -1,3 +1,4 @@
 __pycache__/
 *.pyc
 .venv/
+alpha4_engine/data/gamedata_cache.json

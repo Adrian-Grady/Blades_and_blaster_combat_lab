@@ -1,8 +1,10 @@
-"""Refresh or verify the bundled offline game-data snapshot from the live Blades & Blasters repo.
+"""Pull the latest Blades & Blasters game-data/*.ts directly from GitHub (or a local folder).
 
 Usage:
-    python sync_gamedata.py           # write alpha4_engine/data/gamedata_snapshot.json
-    python sync_gamedata.py --check   # check whether snapshot matches live game-data/*.ts
+    python sync_gamedata.py                 # fetch from GitHub -> data/gamedata_cache.json
+    python sync_gamedata.py --snapshot      # fetch from GitHub -> cache + committed snapshot
+    python sync_gamedata.py --check         # compare loaded version vs GitHub changelog.ts
+    python sync_gamedata.py --local <dir>   # read from a local game-data dir instead
 """
 from __future__ import annotations
 
@@ -16,40 +18,70 @@ sys.path.insert(0, str(ENGINE_DIR))
 from bblab import gamedata_loader as gl  # noqa: E402
 
 
-def main() -> int:
-    check = "--check" in sys.argv
-    gd_dir = gl._resolve_gamedata_dir()
-    if gd_dir is None:
-        print("ERROR: Could not find live Blades & Blasters game-data/*.ts directory.")
-        print("Set BB_GAMEDATA_DIR to your repo root or client/src/lib/game-data folder.")
-        return 1
+def _print_counts(bundle: dict) -> None:
+    print(
+        f"  enemies={len(bundle['enemies'])}, "
+        f"weapons={len(bundle['equipment']['weapons'])}, "
+        f"armors={len(bundle['equipment']['armors'])}, "
+        f"armorMods={len(bundle['equipment']['armorModifications'])}, "
+        f"force={len(bundle['equipment']['forceAbilities'])}, "
+        f"gadgets={len(bundle['equipment']['gadgets'])}, "
+        f"conditions={len(bundle['rules']['conditions'])}"
+    )
 
-    live = gl.load_from_dir(gd_dir)
-    payload = {k: v for k, v in live.items() if k != "source"}
+
+def main() -> int:
+    args = sys.argv[1:]
+    write_snap = "--snapshot" in args
+    check = "--check" in args
+    local_dir: str | None = None
+    if "--local" in args:
+        idx = args.index("--local")
+        if idx + 1 >= len(args):
+            print("ERROR: --local requires a path to the repo root or client/src/lib/game-data.")
+            return 1
+        local_dir = args[idx + 1]
+
+    if local_dir is not None:
+        resolved = gl._resolve_gamedata_dir(local_dir)
+        if resolved is None:
+            print(f"ERROR: Could not find game-data/*.ts at {local_dir}")
+            return 1
+        bundle = gl.load_from_dir(resolved)
+        if check:
+            snap_path = gl.SNAPSHOT_PATH
+            if not snap_path.is_file():
+                print(f"OUTDATED: snapshot missing at {snap_path}")
+                return 2
+            snap = json.loads(snap_path.read_text(encoding="utf-8"))
+            payload = {k: v for k, v in bundle.items() if k != "source"}
+            if snap == payload:
+                print(f"OK: snapshot matches local v{bundle['version']} ({resolved})")
+                return 0
+            print(f"OUTDATED: snapshot v{snap.get('version')} != local v{bundle['version']}")
+            return 2
+        gl._write_bundle(bundle, gl.CACHE_PATH)
+        if write_snap:
+            gl._write_bundle(bundle, gl.SNAPSHOT_PATH)
+        print(f"Synced v{bundle['version']} from local dir: {resolved}")
+        _print_counts(bundle)
+        return 0
 
     if check:
-        if not gl.SNAPSHOT_PATH.is_file():
-            print(f"OUTDATED: snapshot missing at {gl.SNAPSHOT_PATH}")
-            return 2
-        snap = json.loads(gl.SNAPSHOT_PATH.read_text(encoding="utf-8"))
-        if snap == payload:
-            print(f"OK: snapshot matches live v{live['version']} ({gd_dir})")
+        remote_ver = gl.fetch_remote_version()
+        if remote_ver == gl.VERSION:
+            print(f"OK: loaded v{gl.VERSION} ({gl.SOURCE}) matches GitHub v{remote_ver}")
             return 0
-        print(f"OUTDATED: snapshot v{snap.get('version')} != live v{live['version']}")
+        print(f"OUTDATED: loaded v{gl.VERSION} ({gl.SOURCE}) < GitHub v{remote_ver}")
         return 2
 
-    gl.write_snapshot(gl.SNAPSHOT_PATH, gd_dir)
-    print(f"Synced v{live['version']} from {gd_dir}")
-    print(f"Wrote {gl.SNAPSHOT_PATH}")
-    print(
-        f"  enemies={len(live['enemies'])}, "
-        f"weapons={len(live['equipment']['weapons'])}, "
-        f"armors={len(live['equipment']['armors'])}, "
-        f"armorMods={len(live['equipment']['armorModifications'])}, "
-        f"force={len(live['equipment']['forceAbilities'])}, "
-        f"gadgets={len(live['equipment']['gadgets'])}, "
-        f"conditions={len(live['rules']['conditions'])}"
-    )
+    bundle = gl.sync_from_github(write_committed_snapshot=write_snap)
+    print(f"Synced v{bundle['version']} directly from GitHub:")
+    print(f"  url:   {gl.REMOTE_BASE_URL}")
+    print(f"  cache: {gl.CACHE_PATH}")
+    if write_snap:
+        print(f"  snap:  {gl.SNAPSHOT_PATH}")
+    _print_counts(bundle)
     return 0
 
 
