@@ -123,7 +123,7 @@ class Policy:
                         while a.attacks_left:e.spread_shot(a,spread,b.pos)
                         continue
             if not best:
-                if a.move_left==0 or not e.enemies(a):break
+                if a.move_left==0 or not e.enemies(a) or not a.action_left or a.uses.get('locked_down') or (a.has('Disoriented') and a.moved>0):break
                 e.dash(a);self.relocate(e,a,goal);break
             _,w,b=best;e.open_attack(a,w)
             while a.attacks_left and a.active:

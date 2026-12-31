@@ -362,16 +362,21 @@ def gorger_leap(e, a, target):
         raise IllegalAction("Leap not prepared")
     if distance(a.pos, target.pos) > 35:
         raise IllegalAction("Leap target out of range")
-    e.spend(a, "action")
-    a.uses.pop("leap_pending", None)
-    # Move adjacent to target
     occupied = {x.pos for x in e.actors.values() if not x.dead and x.id != a.id}
     nbrs = [q for q, _ in e.board.neighbors(target.pos) if q not in occupied and distance(a.pos, q) <= 30]
-    if nbrs:
-        a.pos = min(nbrs, key=lambda q: (distance(a.pos, q), q))
     w = Weapon("Leap", 5, Damage(3, 6, 2), 5, ranged=False, electronic=False)
+    old_pos = a.pos
+    landing = min(nbrs, key=lambda q: (distance(old_pos, q), q)) if nbrs else old_pos
+    if distance(landing, target.pos) > 5 or not e.board.visible(landing, target.pos):
+        raise IllegalAction("no valid landing square for Leap")
+    e.spend(a, "action")
+    a.uses.pop("leap_pending", None)
+    a.pos = landing
     e.emit("ability", a, name="Leap", target=target.id)
-    return e.attack(a, target, w, mode="free", consume=False)
+    try:
+        return e.attack(a, target, w, mode="free", consume=False)
+    except IllegalAction:
+        return None
 
 
 def nydak_clumsy_leap(e, a, target):
@@ -395,7 +400,11 @@ def nydak_clumsy_leap(e, a, target):
         for foe in list(e.enemies(a)):
             if foe.active and distance(a.pos, foe.pos) <= 5:
                 w = Weapon("Clumsy Cleave", 5, Damage(1, 8, 4), 5, ranged=False, electronic=False)
-                e.attack(a, foe, w, mode="free", consume=False)
+                if e.positions(a, foe, w, True):
+                    try:
+                        e.attack(a, foe, w, mode="free", consume=False)
+                    except IllegalAction:
+                        pass
         if not best:
             break
     e.effect(a, "Prone", a, 100000, "start", a)
@@ -468,12 +477,14 @@ def escape_seize(e, b):
 def veteran_jetpack_charge(e, a, b):
     if a.name != "Veteran" or a.uses.get("grab_target") or distance(a.pos, b.pos) > 35:
         raise IllegalAction("Jetpack Charge unavailable")
-    e.spend(a, "action")
     occupied = {x.pos for x in e.actors.values() if not x.dead and x.id != a.id}
     nbrs = [q for q, _ in e.board.neighbors(b.pos) if q not in occupied and distance(a.pos, q) <= 30]
-    if nbrs:
-        a.pos = min(nbrs, key=lambda q: (distance(a.pos, q), q))
     w = Weapon("Electrotrident", 6, Damage(2, 8, 3), 10, ranged=False)
+    landing = min(nbrs, key=lambda q: (distance(a.pos, q), q)) if nbrs else a.pos
+    if distance(landing, b.pos) > 10 or not e.board.visible(landing, b.pos):
+        raise IllegalAction("no valid landing square for Jetpack Charge")
+    e.spend(a, "action")
+    a.pos = landing
     res = e.attack(a, b, w, mode="free", consume=False)
     if res.hit and b.active:
         a.uses["grab_target"] = b.id
@@ -573,6 +584,8 @@ def cutthroat_cheap_shot(e, a, b):
     if a.name != "Cutthroat" or a.uses.get("cheap_shot") or distance(a.pos, b.pos) > 5:
         raise IllegalAction("Cheap Shot unavailable")
     w = Weapon("Cheap Shot", 7, Damage(1, 6, 4), 5, ranged=False)
+    if not e.positions(a, b, w, True):
+        raise IllegalAction("Cheap Shot target blocked")
     e.spend(a, "bonus")
     a.uses["cheap_shot"] = 1
     res = e.attack(a, b, w, mode="free", consume=False)
@@ -595,6 +608,8 @@ def executioner_bonus(e, a, b, kind: str):
         if distance(a.pos, b.pos) > 5:
             raise IllegalAction("out of range")
         w = Weapon("Low Blow", 8, Damage(1, 6, 4), 5, ranged=False)
+        if not e.positions(a, b, w, True):
+            raise IllegalAction("Low Blow target blocked")
         e.spend(a, "bonus")
         res = e.attack(a, b, w, mode="free", consume=False)
         if res.hit and b.active and not e.save(b, "con", 15):
@@ -613,8 +628,8 @@ def mercenary_concussive_shot(e, a, b):
     if a.name != "Mercenary" or a.uses.get("concussive_shot"):
         raise IllegalAction("Concussive Shot unavailable")
     w = next((wp for wp in a.weapons if wp.name == "Heavy Blaster"), None)
-    if not w:
-        raise IllegalAction("no Heavy Blaster")
+    if not w or not e.weapon_legal(a, w) or not e.positions(a, b, w, True):
+        raise IllegalAction("no legal Heavy Blaster shot")
     e.spend(a, "attack" if a.attacks_left else "action")
     a.uses["concussive_shot"] = 1
     res = e.attack(a, b, w, mode="free", consume=False)
