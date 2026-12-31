@@ -14,11 +14,13 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import random
 import sys
 import threading
 import time
 import tkinter as tk
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -74,6 +76,77 @@ ENEMY_BY_LABEL = {
     f"{e['name']} ({e.get('encounterPoints', '—')} EP · {e['faction']})": e for e in ENEMIES
 }
 SPECS_FOR_SPECFORCE = ["Infiltrator", "Sniper", "Demolitionist", "Commander"]
+
+
+def _run_single_trial(args: tuple) -> dict:
+    """Module-level worker for ProcessPoolExecutor (pickle-safe on Windows spawn)."""
+    cfg, i = args
+    seed = cfg["start_seed"] + i
+    want_trace = i == cfg["trials"] - 1
+    want_day_trace = cfg["trials"] <= 50 or i < 25 or want_trace
+
+    if cfg["tab_idx"] == 2:
+        rs, srows, eng = run_day_route(
+            stages=cfg["stages"],
+            party_specs=cfg["day_party"],
+            seed=seed,
+            mode=cfg["pc_ai"],
+            enemy_mode=cfg["enemy_ai"],
+            profile_kind="source",
+            ruleset=cfg["ruleset"],
+            trace_last=want_day_trace,
+        )
+        return {
+            "kind": "day",
+            "seed": seed,
+            "rs": rs,
+            "srows": srows,
+            "events": [asdict(ev) for ev in eng.events] if (want_trace and eng is not None) else None,
+            "actor_names": {a.id: a.name for a in eng.actors.values()} if (want_trace and eng is not None) else None,
+        }
+    if cfg["tab_idx"] == 1:
+        row, eng = custom_scenario(
+            party_specs=cfg["custom_party"],
+            enemy_specs=cfg["custom_enemies"],
+            map_name=cfg["map_name"],
+            surprise=cfg["surprise"],
+            seed=seed,
+            mode=cfg["pc_ai"],
+            enemy_mode=cfg["enemy_ai"],
+            objective_kind=cfg["objective"],
+            max_rounds=cfg["max_rounds"],
+            profile_kind="source",
+            trace=want_trace,
+            ruleset=cfg["ruleset"],
+        )
+        return {
+            "kind": "single",
+            "seed": seed,
+            "row": row,
+            "events": [asdict(ev) for ev in eng.events] if want_trace else None,
+            "actor_names": {a.id: a.name for a in eng.actors.values()} if want_trace else None,
+        }
+    row, eng = scenario(
+        party=cfg["party"],
+        roster=cfg["roster"],
+        map_name=cfg["map_name"],
+        surprise=cfg["surprise"],
+        level=cfg["level"],
+        seed=seed,
+        mode=cfg["pc_ai"],
+        objective_kind=cfg["objective"],
+        trace=want_trace,
+        profile_kind=cfg["profile"],
+        approach=cfg["approach"],
+        ruleset=cfg["ruleset"],
+    )
+    return {
+        "kind": "single",
+        "seed": seed,
+        "row": row,
+        "events": [asdict(ev) for ev in eng.events] if want_trace else None,
+        "actor_names": {a.id: a.name for a in eng.actors.values()} if want_trace else None,
+    }
 
 
 class CombatLabApp(tk.Tk):
@@ -1023,73 +1096,47 @@ class CombatLabApp(tk.Tk):
         err: str | None = None
 
         try:
-            for i in range(cfg["trials"]):
-                if self._cancel_event.is_set():
-                    break
-                seed = cfg["start_seed"] + i
-                want_trace = i == cfg["trials"] - 1
-                want_day_trace = cfg["trials"] <= 50 or i < 25 or want_trace
+            total = cfg["trials"]
+            workers = min(os.cpu_count() or 1, 8, total) if total >= 8 else 1
 
-                if cfg["tab_idx"] == 2:
-                    rs, srows, eng = run_day_route(
-                        stages=cfg["stages"],
-                        party_specs=cfg["day_party"],
-                        seed=seed,
-                        mode=cfg["pc_ai"],
-                        enemy_mode=cfg["enemy_ai"],
-                        profile_kind="source",
-                        ruleset=cfg["ruleset"],
-                        trace_last=want_day_trace,
-                    )
-                    day_routes.append(rs)
-                    day_stages.extend(srows)
-                    if want_trace and eng is not None:
-                        last_events = [asdict(ev) for ev in eng.events]
-                        last_actor_names = {a.id: a.name for a in eng.actors.values()}
-                    elapsed = time.perf_counter() - t0
-                    self.after(0, self._on_progress_day, len(day_routes), cfg["trials"], elapsed)
-                elif cfg["tab_idx"] == 1:
-                    row, eng = custom_scenario(
-                        party_specs=cfg["custom_party"],
-                        enemy_specs=cfg["custom_enemies"],
-                        map_name=cfg["map_name"],
-                        surprise=cfg["surprise"],
-                        seed=seed,
-                        mode=cfg["pc_ai"],
-                        enemy_mode=cfg["enemy_ai"],
-                        objective_kind=cfg["objective"],
-                        max_rounds=cfg["max_rounds"],
-                        profile_kind="source",
-                        trace=want_trace,
-                        ruleset=cfg["ruleset"],
-                    )
-                    rows.append(row)
-                    if want_trace:
-                        last_events = [asdict(ev) for ev in eng.events]
-                        last_actor_names = {a.id: a.name for a in eng.actors.values()}
-                    elapsed = time.perf_counter() - t0
-                    self.after(0, self._on_progress, len(rows), cfg["trials"], elapsed, row)
+            def _record(res: dict) -> None:
+                nonlocal last_events, last_actor_names
+                if res["events"] is not None:
+                    last_events = res["events"]
+                    last_actor_names = res["actor_names"] or {}
+                elapsed = time.perf_counter() - t0
+                if res["kind"] == "day":
+                    day_routes.append(res["rs"])
+                    day_stages.extend(res["srows"])
+                    self.after(0, self._on_progress_day, len(day_routes), total, elapsed)
                 else:
-                    row, eng = scenario(
-                        party=cfg["party"],
-                        roster=cfg["roster"],
-                        map_name=cfg["map_name"],
-                        surprise=cfg["surprise"],
-                        level=cfg["level"],
-                        seed=seed,
-                        mode=cfg["pc_ai"],
-                        objective_kind=cfg["objective"],
-                        trace=want_trace,
-                        profile_kind=cfg["profile"],
-                        approach=cfg["approach"],
-                        ruleset=cfg["ruleset"],
-                    )
-                    rows.append(row)
-                    if want_trace:
-                        last_events = [asdict(ev) for ev in eng.events]
-                        last_actor_names = {a.id: a.name for a in eng.actors.values()}
-                    elapsed = time.perf_counter() - t0
-                    self.after(0, self._on_progress, len(rows), cfg["trials"], elapsed, row)
+                    rows.append(res["row"])
+                    self.after(0, self._on_progress, len(rows), total, elapsed, res["row"])
+
+            if workers > 1:
+                try:
+                    with ProcessPoolExecutor(max_workers=workers) as pool:
+                        futs = [pool.submit(_run_single_trial, (cfg, i)) for i in range(total)]
+                        for fut in as_completed(futs):
+                            if self._cancel_event.is_set():
+                                for pending in futs:
+                                    pending.cancel()
+                                break
+                            _record(fut.result())
+                except Exception:
+                    if not (rows or day_routes):
+                        workers = 1
+                    else:
+                        raise
+            if workers == 1:
+                for i in range(total):
+                    if self._cancel_event.is_set():
+                        break
+                    _record(_run_single_trial((cfg, i)))
+
+            rows.sort(key=lambda r: r["seed"])
+            day_routes.sort(key=lambda r: r["seed"])
+            day_stages.sort(key=lambda r: (r["seed"], r["stage"]))
         except Exception as exc:  # noqa: BLE001
             err = f"{type(exc).__name__}: {exc}"
 
