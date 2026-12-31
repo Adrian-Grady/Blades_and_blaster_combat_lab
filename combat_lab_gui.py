@@ -168,7 +168,8 @@ class CombatLabApp(tk.Tk):
         ttk.Spinbox(shared, from_=0, to=999999, textvariable=self.var_seed, width=10).grid(row=3, column=1, sticky="ew", pady=2)
         ttk.Label(shared, text="Trials:").grid(row=3, column=2, sticky="w", padx=(8, 2), pady=2)
         ttk.Spinbox(shared, from_=1, to=500, textvariable=self.var_trials, width=8).grid(row=3, column=3, sticky="ew", pady=2)
-        ttk.Checkbutton(shared, text="PCs start Surprised (single / default stage)", variable=self.var_surprise).grid(row=4, column=0, columnspan=4, sticky="w", pady=(3, 0))
+        ttk.Checkbutton(shared, text="PCs start Surprised (single / default stage)", variable=self.var_surprise).grid(row=4, column=0, columnspan=3, sticky="w", pady=(3, 0))
+        ttk.Button(shared, text="AI Info ?", width=10, command=self._show_ai_info).grid(row=4, column=3, sticky="e", pady=(3, 0))
         shared.columnconfigure(1, weight=1)
         shared.columnconfigure(3, weight=1)
 
@@ -344,7 +345,7 @@ class CombatLabApp(tk.Tk):
         ttk.Button(qrow, text="3+SR+Boss", command=lambda: self._load_day_preset("sr_boss")).pack(side=tk.LEFT, padx=(0, 3))
         ttk.Button(qrow, text="2+LR+2", command=lambda: self._load_day_preset("lr_split")).pack(side=tk.LEFT)
 
-        sbox = ttk.LabelFrame(parent, text="Add Stage (1–10 encounters; fresh roll per seed)", padding=4)
+        sbox = ttk.LabelFrame(parent, text="Add Encounter or Rest (up to 10 encounters + rests)", padding=4)
         sbox.pack(fill=tk.X, pady=(0, 4))
         sr1 = ttk.Frame(sbox)
         sr1.pack(fill=tk.X)
@@ -355,7 +356,7 @@ class CombatLabApp(tk.Tk):
         cb_src.pack(side=tk.LEFT, padx=(0, 3))
         cb_src.bind("<<ComboboxSelected>>", lambda _e: self._sync_day_styles())
         self.cb_s_target = ttk.Combobox(sr1, textvariable=self.var_s_faction, state="readonly", width=16)
-        self.cb_s_target.pack(side=tk.LEFT, padx=(0, 3))
+        self.cb_s_target.pack(side=tk.LEFT, padx=(0, 3), fill=tk.X, expand=True)
         self.cb_s_target.bind("<<ComboboxSelected>>", lambda _e: self._sync_day_styles())
         ttk.Label(sr1, text="%:").pack(side=tk.LEFT)
         ttk.Combobox(sr1, textvariable=self.var_s_diff, values=DIFF_PCTS, state="readonly", width=5).pack(side=tk.LEFT, padx=(2, 0))
@@ -364,13 +365,18 @@ class CombatLabApp(tk.Tk):
         sr2.pack(fill=tk.X, pady=(3, 0))
         self.var_s_style = tk.StringVar(value="Mixed")
         self.var_s_boss = tk.StringVar(value="automatic")
-        self.var_s_rest = tk.StringVar(value="none")
+        ttk.Label(sr2, text="Style:").pack(side=tk.LEFT)
         self.cb_s_style = ttk.Combobox(sr2, textvariable=self.var_s_style, state="readonly", width=13)
-        self.cb_s_style.pack(side=tk.LEFT, padx=(0, 3))
-        ttk.Combobox(sr2, textvariable=self.var_s_boss, values=list(BOSS_PREFERENCES), state="readonly", width=9).pack(side=tk.LEFT, padx=(0, 3))
-        ttk.Label(sr2, text="Rest:").pack(side=tk.LEFT)
-        ttk.Combobox(sr2, textvariable=self.var_s_rest, values=REST_OPTIONS, state="readonly", width=6).pack(side=tk.LEFT, padx=(2, 3))
-        ttk.Button(sr2, text="+ Add", width=6, command=self._add_stage).pack(side=tk.LEFT)
+        self.cb_s_style.pack(side=tk.LEFT, padx=(3, 8))
+        ttk.Label(sr2, text="Bosses:").pack(side=tk.LEFT)
+        self.cb_s_boss = ttk.Combobox(sr2, textvariable=self.var_s_boss, values=list(BOSS_PREFERENCES), state="readonly", width=10)
+        self.cb_s_boss.pack(side=tk.LEFT, padx=(3, 0), fill=tk.X, expand=True)
+
+        sr3 = ttk.Frame(sbox)
+        sr3.pack(fill=tk.X, pady=(4, 0))
+        ttk.Button(sr3, text="+ Add Encounter", command=self._add_stage).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 3))
+        ttk.Button(sr3, text="+ Short Rest", command=lambda: self._add_rest_stage("short")).pack(side=tk.LEFT, padx=(0, 3))
+        ttk.Button(sr3, text="+ Long Rest", command=lambda: self._add_rest_stage("long")).pack(side=tk.LEFT)
 
         lbox = ttk.LabelFrame(parent, text="Day Sequence", padding=4)
         lbox.pack(fill=tk.BOTH, expand=True)
@@ -640,6 +646,48 @@ class CombatLabApp(tk.Tk):
         spent = sum(ep_map.get(n, 0) * q for n, q, _ in self._custom_enemies)
         self.lbl_ep.configure(text=f"EP: {spent} / {budget}")
 
+    def _show_ai_info(self) -> None:
+        win = tk.Toplevel(self)
+        win.title("AI Policy Modes")
+        win.geometry("560x410")
+        win.resizable(True, True)
+        win.transient(self)
+        win.grab_set()
+
+        text = (
+            "Combat Lab AI Policies (from bblab/policy.py & bblab/tactics.py)\n"
+            "================================================================\n\n"
+            "• basic\n"
+            "  Minimal baseline. Holds position if any legal shot exists, ignores\n"
+            "  cover/high ground/melee-threat penalties when moving, and skips\n"
+            "  tactics.py signature abilities (no pre-turn, post-move, or special\n"
+            "  Force/Gadget/faction moves). Still uses weapons, AoE/spread, charges,\n"
+            "  reloads, Bacta patches, Steady Aim, and Action Surge.\n\n"
+            "• competent  (default)\n"
+            "  Full tactics.py usage: class, Force, Gadget, and faction abilities.\n"
+            "  Weights cover (+1×), high ground (+3), and avoids shooting while in\n"
+            "  melee threat (−5). Adds +3 expected score for finishing blows and +2\n"
+            "  for targeting enemies charging or concentrating.\n\n"
+            "• cautious\n"
+            "  Same abilities and target selection as competent, but doubles the\n"
+            "  positioning weight placed on cover (+2× instead of +1×) when moving.\n\n"
+            "• coordinated\n"
+            "  Same abilities and movement as competent, plus focus-fire priority:\n"
+            "  adds +2 to targets already damaged this turn, +2 to targets within\n"
+            "  lethal average damage, and +2 to enemy commanders (ST-X Super\n"
+            "  Tactical Droid, T-1 Tactical Droid, Rebel Cell Commander).\n\n"
+            "Note: PC AI controls PCs (and companions) in every mode. Enemy AI\n"
+            "is used separately in 'Custom + Generator' and 'Multi-Encounter Day';\n"
+            "'Preset' single-encounter runs apply PC AI to both sides."
+        )
+        body = ttk.Frame(win, padding=10)
+        body.pack(fill=tk.BOTH, expand=True)
+        txt = tk.Text(body, wrap=tk.WORD, font=("Segoe UI", 10), relief=tk.FLAT)
+        txt.insert("1.0", text)
+        txt.configure(state=tk.DISABLED, background=self.cget("background"))
+        txt.pack(fill=tk.BOTH, expand=True)
+        ttk.Button(body, text="Close", command=win.destroy).pack(anchor="e", pady=(8, 0))
+
     # ---------------- Multi-Encounter Day Handlers ----------------
     def _sync_day_styles(self) -> None:
         src = self.var_s_source.get()
@@ -652,40 +700,45 @@ class CombatLabApp(tk.Tk):
             if self.var_s_style.get() not in styles:
                 self.var_s_style.set("Mixed")
             self.cb_s_style.configure(state="readonly")
+            self.cb_s_boss.configure(state="readonly")
         else:
             rosters = list(ROSTERS.keys())
             self.cb_s_target["values"] = rosters
             if self.var_s_faction.get() not in rosters:
                 self.var_s_faction.set(rosters[0])
             self.cb_s_style.configure(state=tk.DISABLED)
+            self.cb_s_boss.configure(state=tk.DISABLED)
 
     def _load_day_preset(self, key: str) -> None:
         if key == "4std":
             self._stages = [
-                DayStage(source="generated", faction="Clones", difficulty_pct=100, style="Mixed", rest_before="none"),
-                DayStage(source="generated", faction="Droid Forces", difficulty_pct=100, style="Mixed", rest_before="none"),
-                DayStage(source="generated", faction="Galactic Empire", difficulty_pct=100, style="Mixed", rest_before="none"),
-                DayStage(source="generated", faction="Clones", difficulty_pct=100, style="Mixed", rest_before="none"),
+                DayStage(source="generated", faction="Clones", difficulty_pct=100, style="Mixed"),
+                DayStage(source="generated", faction="Droid Forces", difficulty_pct=100, style="Mixed"),
+                DayStage(source="generated", faction="Galactic Empire", difficulty_pct=100, style="Mixed"),
+                DayStage(source="generated", faction="Clones", difficulty_pct=100, style="Mixed"),
             ]
         elif key == "sr_boss":
             self._stages = [
-                DayStage(source="generated", faction="Droid Forces", difficulty_pct=100, style="Horde", rest_before="none"),
-                DayStage(source="generated", faction="Criminals", difficulty_pct=100, style="Mixed", rest_before="none"),
-                DayStage(source="generated", faction="Security Forces", difficulty_pct=100, style="Mixed", rest_before="none"),
-                DayStage(source="generated", faction="Galactic Empire", difficulty_pct=125, style="Elite", bosses="require", rest_before="short"),
+                DayStage(source="generated", faction="Droid Forces", difficulty_pct=100, style="Horde"),
+                DayStage(source="generated", faction="Criminals", difficulty_pct=100, style="Mixed"),
+                DayStage(source="generated", faction="Security Forces", difficulty_pct=100, style="Mixed"),
+                DayStage(source="rest", rest_kind="short"),
+                DayStage(source="generated", faction="Galactic Empire", difficulty_pct=125, style="Elite", bosses="require"),
             ]
         elif key == "lr_split":
             self._stages = [
-                DayStage(source="generated", faction="Beasts", difficulty_pct=100, style="Mixed", rest_before="none"),
-                DayStage(source="generated", faction="Criminals", difficulty_pct=100, style="Mixed", rest_before="none"),
-                DayStage(source="generated", faction="Droid Forces", difficulty_pct=100, style="Command Group", rest_before="long"),
-                DayStage(source="generated", faction="Rebel Alliance", difficulty_pct=125, style="Mixed", rest_before="none"),
+                DayStage(source="generated", faction="Beasts", difficulty_pct=100, style="Mixed"),
+                DayStage(source="generated", faction="Criminals", difficulty_pct=100, style="Mixed"),
+                DayStage(source="rest", rest_kind="long"),
+                DayStage(source="generated", faction="Droid Forces", difficulty_pct=100, style="Command Group"),
+                DayStage(source="generated", faction="Rebel Alliance", difficulty_pct=125, style="Mixed"),
             ]
         self._refresh_stage_list()
 
     def _add_stage(self) -> None:
-        if len(self._stages) >= 10:
-            messagebox.showinfo("Stage Limit", "Maximum of 10 encounters per day.")
+        combat_count = sum(1 for s in self._stages if s.source != "rest")
+        if combat_count >= 10:
+            messagebox.showinfo("Encounter Limit", "Maximum of 10 combat encounters per day.")
             return
         src = self.var_s_source.get()
         st = DayStage(
@@ -699,9 +752,15 @@ class CombatLabApp(tk.Tk):
             objective=self.var_objective.get(),
             max_rounds=max(1, min(30, int(self.var_max_rounds.get() or 12))),
             surprise=bool(self.var_surprise.get()),
-            rest_before=self.var_s_rest.get(),
         )
         self._stages.append(st)
+        self._refresh_stage_list()
+
+    def _add_rest_stage(self, kind: str) -> None:
+        if len(self._stages) >= 18:
+            messagebox.showinfo("Sequence Limit", "Maximum of 18 entries in the Day Sequence.")
+            return
+        self._stages.append(DayStage(source="rest", rest_kind=kind))
         self._refresh_stage_list()
 
     def _move_stage(self, delta: int) -> None:
@@ -728,14 +787,19 @@ class CombatLabApp(tk.Tk):
 
     def _refresh_stage_list(self) -> None:
         self.list_stages.delete(0, tk.END)
-        for i, st in enumerate(self._stages, 1):
-            rest_tag = f"[{st.rest_before} rest] " if i > 1 and st.rest_before != "none" else ""
+        fight_num = 0
+        for st in self._stages:
+            if st.source == "rest":
+                label = "Short Rest" if st.rest_kind == "short" else "Long Rest"
+                self.list_stages.insert(tk.END, f"    ── {label} ──")
+                continue
+            fight_num += 1
             if st.source == "generated":
-                boss_tag = f", boss:{st.bosses}" if st.bosses != "automatic" else ""
-                desc = f"{rest_tag}Gen: {st.faction} {st.difficulty_pct}% {st.style}{boss_tag}"
+                boss_tag = f"Boss: {st.bosses}"
+                desc = f"Gen: {st.faction} {st.difficulty_pct}% {st.style} [{boss_tag}]"
             else:
-                desc = f"{rest_tag}Preset: {st.roster}"
-            self.list_stages.insert(tk.END, f"{i}. {desc}")
+                desc = f"Preset: {st.roster}"
+            self.list_stages.insert(tk.END, f"{fight_num}. {desc}")
 
     # ---------------- Running Trials ----------------
     def _start_run(self) -> None:
@@ -748,8 +812,8 @@ class CombatLabApp(tk.Tk):
         if tab_idx == 1 and not self._custom_enemies:
             messagebox.showwarning("Missing Enemies", "Add or generate at least one enemy.")
             return
-        if tab_idx == 2 and not self._stages:
-            messagebox.showwarning("Missing Stages", "Add at least one encounter to the Day Sequence.")
+        if tab_idx == 2 and not any(st.source != "rest" for st in self._stages):
+            messagebox.showwarning("Missing Encounters", "Add at least one combat encounter to the Day Sequence.")
             return
 
         if tab_idx == 2:
@@ -979,7 +1043,8 @@ class CombatLabApp(tk.Tk):
 
     def _update_day_summary(self, routes: list[dict], stages: list[dict], stages_meta: list[DayStage] | None = None) -> None:
         meta_list = stages_meta if stages_meta is not None else self._stages
-        stage_count = len(meta_list) if meta_list else self._day_stage_count
+        seq_count = len(meta_list) if meta_list else self._day_stage_count
+        combat_count = sum(1 for m in meta_list if m.source != "rest") if meta_list else seq_count
         n = len(routes)
         cleared_all = sum(r["completed_all"] for r in routes)
         avg_cleared = sum(r["stages_cleared"] for r in routes) / n
@@ -989,7 +1054,7 @@ class CombatLabApp(tk.Tk):
         tot_rds = sum(r["total_rounds"] for r in routes) / n
 
         self._day_kpis["cleared"].configure(text=f"{cleared_all / n * 100:.1f}%")
-        self._day_kpis["stages"].configure(text=f"{avg_cleared:.2f} / {stage_count}")
+        self._day_kpis["stages"].configure(text=f"{avg_cleared:.2f} / {combat_count}")
         self._day_kpis["down"].configure(text=f"{downs / n * 100:.1f}%")
         self._day_kpis["death"].configure(text=f"{deaths / n * 100:.1f}%")
         self._day_kpis["hp"].configure(text=f"{final_hp:.1f}%")
@@ -1003,8 +1068,12 @@ class CombatLabApp(tk.Tk):
         for item in self.day_tree.get_children():
             self.day_tree.delete(item)
 
-        for s_idx in range(1, stage_count + 1):
+        fight_num = 0
+        for s_idx in range(1, seq_count + 1):
             st_meta = meta_list[s_idx - 1]
+            is_rest = st_meta.source == "rest"
+            if not is_rest:
+                fight_num += 1
             cleared = downs_s = deaths_s = 0
             hp_sum = fp_sum = ec_sum = bacta_sum = hd_sum = ep_sum = rds_sum = 0.0
             ep_cnt = rds_cnt = 0
@@ -1012,14 +1081,14 @@ class CombatLabApp(tk.Tk):
                 seq = by_seed.get(r["seed"], [])
                 exact = next((x for x in seq if x["stage"] == s_idx), None)
                 state = exact if exact is not None else seq[-1]
-                if exact is not None:
+                if not is_rest and exact is not None:
                     if exact["outcome"] == "success":
                         cleared += 1
                     ep_sum += exact["ep"]
                     ep_cnt += 1
                     rds_sum += exact["rounds"]
                     rds_cnt += 1
-                if any(x["any_down"] for x in seq if x["stage"] <= s_idx):
+                if any(x["any_down"] for x in seq if x["stage"] <= s_idx and x["source"] != "rest"):
                     downs_s += 1
                 if state["deaths"] > 0:
                     deaths_s += 1
@@ -1029,26 +1098,48 @@ class CombatLabApp(tk.Tk):
                 bacta_sum += state["bacta_remaining"]
                 hd_sum += state["hit_dice_remaining"]
 
-            src_label = f"{st_meta.faction} {st_meta.difficulty_pct}%" if st_meta.source == "generated" else st_meta.roster
-            self.day_tree.insert(
-                "",
-                tk.END,
-                values=(
-                    s_idx,
-                    src_label,
-                    st_meta.rest_before if s_idx > 1 else "—",
-                    f"{ep_sum / ep_cnt:.0f}" if ep_cnt else "—",
-                    f"{cleared / n * 100:.1f}%",
-                    f"{downs_s / n * 100:.1f}%",
-                    f"{deaths_s / n * 100:.1f}%",
-                    f"{hp_sum / n:.1f}%",
-                    f"{fp_sum / n:.1f}",
-                    f"{ec_sum / n:.1f}",
-                    f"{bacta_sum / n:.1f}",
-                    f"{hd_sum / n:.1f}",
-                    f"{rds_sum / rds_cnt:.1f}" if rds_cnt else "—",
-                ),
-            )
+            if is_rest:
+                rest_label = "Short Rest" if st_meta.rest_kind == "short" else "Long Rest"
+                self.day_tree.insert(
+                    "",
+                    tk.END,
+                    values=(
+                        "R",
+                        f"— {rest_label} —",
+                        st_meta.rest_kind,
+                        "—",
+                        "—",
+                        f"{downs_s / n * 100:.1f}%",
+                        f"{deaths_s / n * 100:.1f}%",
+                        f"{hp_sum / n:.1f}%",
+                        f"{fp_sum / n:.1f}",
+                        f"{ec_sum / n:.1f}",
+                        f"{bacta_sum / n:.1f}",
+                        f"{hd_sum / n:.1f}",
+                        "—",
+                    ),
+                )
+            else:
+                src_label = f"{st_meta.faction} {st_meta.difficulty_pct}%" if st_meta.source == "generated" else st_meta.roster
+                self.day_tree.insert(
+                    "",
+                    tk.END,
+                    values=(
+                        fight_num,
+                        src_label,
+                        st_meta.rest_before if st_meta.rest_before != "none" else "—",
+                        f"{ep_sum / ep_cnt:.0f}" if ep_cnt else "—",
+                        f"{cleared / n * 100:.1f}%",
+                        f"{downs_s / n * 100:.1f}%",
+                        f"{deaths_s / n * 100:.1f}%",
+                        f"{hp_sum / n:.1f}%",
+                        f"{fp_sum / n:.1f}",
+                        f"{ec_sum / n:.1f}",
+                        f"{bacta_sum / n:.1f}",
+                        f"{hd_sum / n:.1f}",
+                        f"{rds_sum / rds_cnt:.1f}" if rds_cnt else "—",
+                    ),
+                )
 
     def _sort_tree(self, col: str) -> None:
         rev = self._sort_reverse.get(col, False)

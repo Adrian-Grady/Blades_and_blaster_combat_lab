@@ -37,7 +37,7 @@ from .scenarios import (
 
 @dataclass(frozen=True)
 class DayStage:
-    source: str = "generated"  # "generated" | "preset"
+    source: str = "generated"  # "generated" | "preset" | "rest"
     faction: str = "Droid Forces"  # used when source == "generated"
     difficulty_pct: int = 100  # EP budget multiplier when source == "generated"
     style: str = "Mixed"  # Horde | Mixed | Elite | Command Group
@@ -48,7 +48,8 @@ class DayStage:
     objective: str = "clear"
     max_rounds: int = 12
     surprise: bool = False
-    rest_before: str = "none"  # none | short | long
+    rest_before: str = "none"  # legacy hook: none | short | long
+    rest_kind: str = "short"  # used when source == "rest": short | long
 
 
 def _apply_rest_safe(actor, kind: str, dice: Dice) -> str:
@@ -184,6 +185,44 @@ def run_day_route(
                 occupied.add(nbr)
 
         rest_applied = "none"
+        if stage.source == "rest":
+            statuses = {_apply_rest_safe(a, stage.rest_kind, rest_dice) for a in pcs}
+            rest_applied = stage.rest_kind if stage.rest_kind in statuses else next(iter(statuses))
+            res_snap = _snapshot_resources(pcs)
+            hp_max = sum(a.max_hp for a in pcs)
+            hp_rem = sum(a.hp for a in pcs if not a.dead)
+            deaths_now = sum(a.dead for a in pcs)
+            label = "Short Rest" if stage.rest_kind == "short" else "Long Rest"
+            note = "No supplies remaining — long rest skipped" if rest_applied == "skipped_no_supplies" else ""
+            stage_rows.append(
+                {
+                    "seed": seed,
+                    "stage_seed": seed + 1009 * idx,
+                    "stage": idx + 1,
+                    "source": "rest",
+                    "faction_or_roster": label,
+                    "difficulty_pct": 0,
+                    "rest_before": rest_applied,
+                    "outcome": "rest",
+                    "rounds": 0,
+                    "hp_remaining": hp_rem,
+                    "hp_max": hp_max,
+                    "hp_pct": (hp_rem / hp_max * 100.0) if hp_max else 0.0,
+                    "any_down": 0,
+                    "downed": 0,
+                    "deaths": deaths_now,
+                    "healing": 0,
+                    "consumables": 0,
+                    "ep": 0,
+                    "ep_budget": 0,
+                    "gen_status": "rest",
+                    "roster_summary": label,
+                    "notes": note,
+                    **res_snap,
+                }
+            )
+            continue
+
         if idx > 0 and stage.rest_before != "none":
             statuses = {_apply_rest_safe(a, stage.rest_before, rest_dice) for a in pcs}
             rest_applied = stage.rest_before if stage.rest_before in statuses else next(iter(statuses))
@@ -236,23 +275,27 @@ def run_day_route(
             break
 
     last_stage = stage_rows[-1]
+    combat_configured = sum(1 for st in stages if st.source != "rest")
+    combat_rows = [r for r in stage_rows if r["source"] != "rest"]
+    rest_rows = [r for r in stage_rows if r["source"] == "rest"]
     hp_max = last_stage["hp_max"]
     route_summary = {
         "seed": seed,
-        "stages_configured": len(stages),
-        "stages_attempted": len(stage_rows),
-        "stages_cleared": sum(1 for r in stage_rows if r["outcome"] == "success"),
-        "completed_all": int(not stopped and len(stage_rows) == len(stages)),
-        "final_outcome": last_stage["outcome"],
-        "any_down": int(any(r["any_down"] for r in stage_rows)),
+        "stages_configured": combat_configured,
+        "stages_attempted": len(combat_rows),
+        "stages_cleared": sum(1 for r in combat_rows if r["outcome"] == "success"),
+        "rests_taken": sum(1 for r in rest_rows if r["rest_before"] in ("short", "long")),
+        "completed_all": int(not stopped and len(combat_rows) == combat_configured),
+        "final_outcome": combat_rows[-1]["outcome"] if combat_rows else "rest",
+        "any_down": int(any(r["any_down"] for r in combat_rows)),
         "any_death": int(any(r["deaths"] > 0 for r in stage_rows)),
         "total_deaths": last_stage["deaths"],
         "final_hp": last_stage["hp_remaining"],
         "hp_max": hp_max,
         "final_hp_pct": (last_stage["hp_remaining"] / hp_max * 100.0) if hp_max else 0.0,
-        "total_rounds": sum(r["rounds"] for r in stage_rows),
-        "total_healing": sum(r["healing"] for r in stage_rows),
-        "total_consumables": sum(r["consumables"] for r in stage_rows),
+        "total_rounds": sum(r["rounds"] for r in combat_rows),
+        "total_healing": sum(r["healing"] for r in combat_rows),
+        "total_consumables": sum(r["consumables"] for r in combat_rows),
         "fp_remaining": last_stage["fp_remaining"],
         "ec_remaining": last_stage["ec_remaining"],
         "bacta_remaining": last_stage["bacta_remaining"],

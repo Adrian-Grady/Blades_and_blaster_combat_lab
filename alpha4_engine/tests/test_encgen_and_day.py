@@ -97,6 +97,32 @@ class TestDayRunner(unittest.TestCase):
             # Long rest consumes supplies (started with 4 PCs * 5 supplies = 20)
             self.assertLess(srows[2]["supplies_remaining"], 20)
 
+    def test_standalone_rest_stages_do_not_inflate_fight_count(self):
+        party = [
+            ("Guardian", 5, "generalist"),
+            ("Commando", 5, "generalist"),
+            ("Operative", 5, "generalist"),
+            ("Sage", 5, "generalist"),
+        ]
+        stages = [
+            DayStage(source="generated", faction="Droid Forces", difficulty_pct=75, style="Mixed"),
+            DayStage(source="rest", rest_kind="short"),
+            DayStage(source="generated", faction="Criminals", difficulty_pct=75, style="Mixed"),
+            DayStage(source="rest", rest_kind="long"),
+        ]
+        summary, srows, _eng = run_day_route(stages, party, seed=7, ruleset="v0.3.85")
+        self.assertEqual(summary["stages_configured"], 2)
+        if len(srows) >= 2:
+            self.assertEqual(srows[1]["source"], "rest")
+            self.assertEqual(srows[1]["outcome"], "rest")
+            self.assertEqual(srows[1]["rest_before"], "short")
+            self.assertEqual(srows[1]["rounds"], 0)
+            self.assertGreaterEqual(summary["rests_taken"], 1)
+        if len(srows) >= 4:
+            self.assertEqual(srows[3]["source"], "rest")
+            self.assertEqual(srows[3]["rest_before"], "long")
+            self.assertLess(srows[3]["supplies_remaining"], 20)
+
 
 if __name__ == "__main__":
     unittest.main()
