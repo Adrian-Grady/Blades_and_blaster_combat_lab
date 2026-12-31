@@ -19,7 +19,8 @@ def weapon_from_text(name,text):
     tags=frozenset(t for t in TAGS if t in text)
     u=re.search(r'(\d+) uses per combat',text,re.I);uses=int(u[1]) if u else 1 if 'Once per combat' in text else None
     blast=re.search(r'Blast (\d+)',text)
-    return Weapon(name,int(b[1]),Damage(int(d[1]),int(d[2]),int((d[3] or '0').replace(' ',''))),int(r[1]),int(r[2]) if ranged else 0,ranged,tags,uses,19 if 'Vibrocutter' in tags else 20,explosive=('Rocket' in name or 'Grenade Launcher' in name),blast=int(blast[1]) if blast else 0,terrain_multiplier=2 if 'Melting' in tags else 1,vehicle_multiplier=2 if 'double damage against Vehicles' in text else 1,electronic=name not in ('Kick','Stomp','Crushing Blow','Unarmed Strike'),two_handed='Two-Handed' in tags)
+    spread=re.search(r'Spread Shot \((\d+)\s*ft\)',text)
+    return Weapon(name,int(b[1]),Damage(int(d[1]),int(d[2]),int((d[3] or '0').replace(' ',''))),int(r[1]),int(r[2]) if ranged else 0,ranged,tags,uses,19 if 'Vibrocutter' in tags else 20,explosive=('Rocket' in name or 'Grenade Launcher' in name),blast=int(blast[1]) if blast else 0,terrain_multiplier=2 if 'Melting' in tags else 1,vehicle_multiplier=2 if 'double damage against Vehicles' in text else 1,electronic=name not in ('Kick','Stomp','Crushing Blow','Unarmed Strike'),two_handed='Two-Handed' in tags,spread=int(spread[1]) if spread else 0)
 
 # Small explicit registry; actions not listed remain unsupported or partial.
 CHARGES={
@@ -58,6 +59,8 @@ def enemy(key,uid,pos,specialization=None):
     if e['name']=='Droideka':traits.add('Stationary Accuracy')
     attack_count=4 if any('Four-Armed Assault' in a['name'] for a in actions) else 2 if any(a['name'].endswith('Extra Attack') for a in actions) else 1
     a=Actor(uid,name,'enemy',pos,e['hp'],e['ac'],int(re.search(r'\d+',e['speed'])[0]),{s:e[s] for s in STATS},tuple(weapons),frozenset(traits),size=e['size'],attacks=attack_count,shields=e.get('shields',0))
+    from . import era_factions as ef
+    ef.init_actor(a)
     return a
 
 def parse_pregens():

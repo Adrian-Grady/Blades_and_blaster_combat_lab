@@ -1,5 +1,5 @@
 """Ability choices used by the competent/cautious policies. Explicit heuristic, not optimal play."""
-from . import class_actions as ca,progression as pr,enemy_actions as ea,enemy_extra as ex,force_extra as fx,gadgets_extra as gx,class_extra as cx,faction_abilities as fa
+from . import class_actions as ca,progression as pr,enemy_actions as ea,enemy_extra as ex,force_extra as fx,gadgets_extra as gx,class_extra as cx,faction_abilities as fa,era_factions as ef
 from .model import IllegalAction,Damage
 from .board import distance
 
@@ -38,6 +38,20 @@ def pre_turn(policy,e,a):
         if paths:
             dest=min(paths,key=lambda p:distance(p,near.pos))
             if dest!=a.pos:attempt(fa.rro_tactical_advance,e,a,paths[dest])
+    # Sith Empire & Old Republic bonus pre-turn actions
+    if a.name in ('Sith Acolyte','Sith Apprentice','Jedi Padawan','Jedi Battle Master') and a.bonus_left and distance(a.pos,near.pos)>a.move_left+5:attempt(ef.sith_force_leap,e,a)
+    if a.name=='Sith Inquisitor' and a.bonus_left:
+        if a.concentrating=='Sith Force Choke':attempt(ef.sith_choke_bonus,e,a)
+        elif sum(distance(a.pos,b.pos)<=10 for b in enemies)>=2:attempt(ef.sith_terror,e,a)
+    if a.name=='Sith Lord' and a.bonus_left and distance(a.pos,near.pos)>20:attempt(ef.sith_lord_command_advance,e,a,e.allies(a))
+    if a.name=='Republic Fire Controller' and a.bonus_left:attempt(ef.rep_coordinate_suppression,e,a)
+    if a.name=='Republic Siege Walker' and a.bonus_left and not a.uses.get('rep_stabilizers') and distance(a.pos,near.pos)<=60:a.uses['rep_stabilizers']=1;a.move_left=0
+    if a.name=='Republic Combat Engineer' and a.bonus_left and not a.uses.get('rapid_deploy'):
+        for q,_ in e.board.neighbors(a.pos):
+            if e.board.passable(q) and not any(x.active and x.pos==q for x in e.actors.values()):
+                if attempt(ef.rep_deploy_barricade,e,a,q,True):break
+    if 'Old Republic' in a.traits and a.moved==0 and a.name not in ('Jedi Padawan','Jedi Consular','Jedi Battle Master'):
+        if policy.choices(e,a):attempt(ef.activate_fire_discipline,e,a)
 
 def post_move(policy,e,a):
     if not a.active:return
@@ -86,6 +100,34 @@ def action(policy,e,a,best):
     if a.name=='Rapid Response Officer' and not a.uses.get('stun_grenade') and sum(distance(x.pos,near.pos)<=10 for x in enemies)>=2 and attempt(fa.rro_stun_grenade,e,a,near.pos):return True
     if a.name=='Suppressor' and not a.uses.get('suppression_point') and sum(distance(x.pos,near.pos)<=15 for x in enemies)>=2 and attempt(fa.suppressor_zone,e,a,near.pos):return True
     if a.name=='Security Enforcer Droid' and distance(a.pos,near.pos)<=10 and not a.uses.get('grab_target') and near.size not in ('Large','Huge','Gargantuan') and attempt(fa.grab_target,e,a,near,'enforcer_droid'):return True
+    # Sith Empire & Old Republic signature actions
+    if a.name=='Sith Interdictor' and not a.uses.get('barrier_deployed') and attempt(ef.sith_interdictor_barrier,e,a):return True
+    if a.name=='Sith Commissar' and not a.uses.get('summary_exec_used'):
+        for x in e.allies(a):
+            if x.active and x.name=='Sith Trooper' and distance(a.pos,x.pos)<=5 and attempt(ef.sith_commissar_execute,e,a,x):return True
+    if a.name in ('Sith Acolyte','Jedi Padawan') and 10<distance(a.pos,near.pos)<=30 and a.uses.get('force_pull',2)>0 and attempt(ef.sith_force_pull,e,a,near):return True
+    if a.name in ('Sith Apprentice','Sith Inquisitor') and not best and a.uses.get('sith_lightning',3 if a.name=='Sith Inquisitor' else 2)>0 and attempt(ef.sith_force_lightning,e,a,near):return True
+    if a.name=='Sith Inquisitor' and not a.concentrating and a.uses.get('sith_choke',2)>0 and distance(a.pos,near.pos)<=30 and attempt(ef.sith_force_choke,e,a,near):return True
+    if a.name=='Sith Marauder' and a.uses.get('sith_scream',2)>0 and sum(distance(a.pos,x.pos)<=15 for x in enemies)>=2 and attempt(ef.sith_force_scream,e,a,near.pos):return True
+    if a.name=='Sith Juggernaut' and a.uses.get('sith_repulse',2)>0 and sum(distance(a.pos,x.pos)<=10 for x in enemies)>=2 and attempt(ef.sith_force_repulse,e,a):return True
+    if a.name=='Sith Warcaster' and a.resources.get('FP',0)>=4 and sum(distance(near.pos,x.pos)<=15 for x in enemies)>=2 and attempt(ef.sith_force_storm_cast,e,a,near.pos):return True
+    if a.name=='Sith Lord':
+        if a.hp<a.max_hp*0.5 and not a.uses.get('lord_sacrifice'):
+            for x in e.allies(a):
+                if x.active and 'Sith Empire' in x.traits and distance(a.pos,x.pos)<=30 and attempt(ef.sith_lord_sacrifice,e,a,x):return True
+        if not a.uses.get('dark_bm') and len([x for x in e.allies(a) if x.active and 'Sith Empire' in x.traits and distance(a.pos,x.pos)<=30])>=2 and attempt(ef.sith_dark_battle_meditation,e,a):return True
+    if a.name=='Republic Trapper' and not near.has('Restrained') and distance(a.pos,near.pos)<=60 and attempt(ef.rep_electro_net,e,a,near):return True
+    if a.name=='Republic Concussion Trooper' and sum(distance(near.pos,x.pos)<=10 for x in enemies)>=2 and attempt(ef.rep_concussive_rounds,e,a,near.pos):return True
+    if a.name=='Republic Fire Controller' and not any(k.startswith('DesignatedSave:') for k in near.effects) and attempt(ef.rep_target_designation,e,a,near):return True
+    if a.name=='Republic Repeater Team' and a.moved==0 and distance(a.pos,near.pos)<=60 and attempt(ef.rep_cone_weapon,e,a,near.pos,'Repeating Blaster',60,14,'dex',Damage(4,6)):return True
+    if a.name=='Republic Sonic Gunner' and a.moved==0 and distance(a.pos,near.pos)<=20 and attempt(ef.rep_cone_weapon,e,a,near.pos,'Heavy Sonic Cannon',20,14,'con',Damage(4,8),prone=True):return True
+    if a.name=='Republic Siege Walker' and a.moved==0 and a.uses.get('rep_stabilizers') and distance(a.pos,near.pos)<=60 and attempt(ef.rep_cone_weapon,e,a,near.pos,'Heavy Repeating Cannon',60,16,'dex',Damage(6,8)):return True
+    if a.name=='Jedi Consular':
+        if not a.uses.get('rep_bm') and len([x for x in e.allies(a) if x.active and distance(x.pos,a.pos)<=30])>=2 and attempt(ef.rep_battle_meditation,e,a):return True
+        if not a.concentrating and distance(a.pos,near.pos)<=60 and attempt(ef.rep_force_anchor,e,a,near):return True
+    if a.name=='Jedi Battle Master':
+        if a.uses.get('mass_stasis',2)>0 and sum(distance(a.pos,x.pos)<=30 for x in enemies)>=2 and attempt(ef.rep_mass_stasis,e,a,enemies):return True
+        if a.uses.get('tk_sweep',2)>0 and sum(distance(a.pos,x.pos)<=20 for x in enemies)>=2 and attempt(ef.rep_telekinetic_sweep,e,a,near.pos):return True
     if a.subclass=='Mercenary' and a.resources.get('Heat',0)>=90 and attempt(cx.vent,e,a):return True
     if a.name=='Imperial Probe Droid' and any('Vehicle' in x.traits and x.active for x in e.allies(a)) and attempt(ex.observation,e,a,near):return True
     if a.name=='Clone Trooper' and sum(distance(x.pos,near.pos)<=10 for x in enemies)>=2 and not any(distance(x.pos,near.pos)<=15 for x in [a]+e.allies(a) if x.active) and attempt(ex.thermal,e,a,near.pos):return True

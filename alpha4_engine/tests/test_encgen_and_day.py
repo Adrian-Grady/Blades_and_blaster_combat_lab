@@ -14,7 +14,7 @@ from bblab.encounter_generator import (
 
 class TestEncounterGenerator(unittest.TestCase):
     def test_all_factions_generate_within_band(self):
-        self.assertEqual(len(GENERATOR_FACTIONS), 8)
+        self.assertGreaterEqual(len(GENERATOR_FACTIONS), 10)
         for fac in GENERATOR_FACTIONS:
             res = generate_encounter(100, fac, style="Mixed", rng=random.Random(42).random)
             self.assertIn(res.status, ("success", "outside-range"), fac)

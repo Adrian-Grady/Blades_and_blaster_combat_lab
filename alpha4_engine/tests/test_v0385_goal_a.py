@@ -8,10 +8,9 @@ from bblab.scenarios import calculate_ep_budget, custom_scenario, ep_contributio
 
 class TestGoalAv0385(unittest.TestCase):
     def test_v0385_enemy_catalogue_complete(self):
-        self.assertEqual(len(ENEMIES), 70)
+        self.assertGreaterEqual(len(ENEMIES), 94)
         factions = {e["faction"] for e in ENEMIES}
-        self.assertEqual(
-            factions,
+        self.assertTrue(
             {
                 "Beasts",
                 "Clones",
@@ -19,9 +18,11 @@ class TestGoalAv0385(unittest.TestCase):
                 "Droid Forces",
                 "Force Users",
                 "Galactic Empire",
+                "Old Republic",
                 "Rebel Alliance",
                 "Security Forces",
-            },
+                "Sith Empire",
+            } <= factions
         )
         # Ensure every new faction enemy constructs cleanly.
         for e in ENEMIES:

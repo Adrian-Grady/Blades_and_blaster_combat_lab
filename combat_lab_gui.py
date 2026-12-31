@@ -383,7 +383,7 @@ class CombatLabApp(tk.Tk):
         self.lbl_gen_status.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         # Enemy manual list
-        ebox = ttk.LabelFrame(parent, text="Enemies (all 70 v0.3.85 units)", padding=4)
+        ebox = ttk.LabelFrame(parent, text=f"Enemies (all {len(ENEMIES)} {RULESET_VERSION} units)", padding=4)
         ebox.pack(fill=tk.BOTH, expand=True)
         e_filter = ttk.Frame(ebox)
         e_filter.pack(fill=tk.X)

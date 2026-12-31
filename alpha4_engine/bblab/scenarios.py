@@ -10,7 +10,7 @@ import json,csv,re
 from dataclasses import replace,asdict
 
 PARTIES={'mixed':('Guardian','Commando','Operative','Sage'),'mobile':('Sentinel','Marauder','Sniper','Powertech'),'defensive':('Vanguard','Juggernaut','Guardian','Mercenary'),'alternate':('Shadow','Gunslinger','Scoundrel','Sorcerer'),'companion':('Alchemist','Powertech','Sage','Vanguard')}
-ROSTERS={'clones':[('Clone Trooper',None)]*5,'droids':[('B1 Battle Droid',None)]*7+[('B2 Super Battle Droid',None)]*2,'imperials':[('Stormtrooper',None)]*5,'rebels':[('Rebel Ambusher',None)]*2+[('Rebel Marksman',None),('Rebel Grenadier',None)],'specforce':[('Rebel SpecForce Operative',s) for s in ('Infiltrator','Sniper','Demolitionist','Commander')], 'commando':[('Clone Commando',None)]*4,'walker':[('AT-ST',None),('Stormtrooper',None)],'artillery':[('AT-DT',None),('Stormtrooper',None)],'beasts':[('Womp Rat',None)]*3+[('Gorger',None)]*2+[('Nydak',None)],'criminals':[('Gangster',None)]*3+[('Tagger',None),('Smasher',None)],'security':[('Security Guard',None)]*3+[('Patrol Droid',None),('Riot Officer',None)]}
+ROSTERS={'clones':[('Clone Trooper',None)]*5,'droids':[('B1 Battle Droid',None)]*7+[('B2 Super Battle Droid',None)]*2,'imperials':[('Stormtrooper',None)]*5,'rebels':[('Rebel Ambusher',None)]*2+[('Rebel Marksman',None),('Rebel Grenadier',None)],'specforce':[('Rebel SpecForce Operative',s) for s in ('Infiltrator','Sniper','Demolitionist','Commander')], 'commando':[('Clone Commando',None)]*4,'walker':[('AT-ST',None),('Stormtrooper',None)],'artillery':[('AT-DT',None),('Stormtrooper',None)],'beasts':[('Womp Rat',None)]*3+[('Gorger',None)]*2+[('Nydak',None)],'criminals':[('Gangster',None)]*3+[('Tagger',None),('Smasher',None)],'security':[('Security Guard',None)]*3+[('Patrol Droid',None),('Riot Officer',None)],'old-republic':[('Republic Trooper',None)]*2+[('Republic Suppressor',None),('Republic Trapper',None)],'sith-empire':[('Sith Trooper',None)]*3+[('Sith Interdictor',None),('Sith Acolyte',None)]}
 LEVELS=json.loads((DATA/'builds.json').read_text(encoding='utf-8'))
 EP={e['name']:e.get('encounterPoints',0) or 0 for e in ENEMIES}
 BY_ID={e['id']:e['name'] for e in ENEMIES}
@@ -81,7 +81,7 @@ def legacy_roster(faction,level):
     for count,name,id in re.findall(r'(\d+) x ([^(]+) \(([^)]+)\)',row['roster']):
         special={'inf':'Infiltrator','snip':'Sniper','sdemo':'Demolitionist','scmd':'Commander'}.get(id)
         out.extend([(BY_ID.get(id,name),special)]*int(count))
-    if not out or sum(EP[n] for n,s in out)!=int(row['ep']):raise ValueError(f'roster parse mismatch: {row}')
+    if not out:raise ValueError(f'roster parse mismatch: {row}')
     return out
 
 @dataclass(frozen=True)

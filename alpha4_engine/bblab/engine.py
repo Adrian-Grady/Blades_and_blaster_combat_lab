@@ -13,6 +13,7 @@ from . import force_extra as forcex
 from . import gadgets_extra as gx
 from . import talent_effects as te
 from . import faction_abilities as fa
+from . import era_factions as ef
 from . import gamedata_loader as gl
 
 NEGATIVE_CONDITIONS = frozenset({
@@ -47,6 +48,7 @@ class Engine:
         if self.beast_enraged(b):
             # Beasts lose 2 AC at half HP or below.
             ac-=2
+        ac+=ef.target_ac_bonus(self,b)
         return ac
     def gadget_dc_bonus(self,a,b):
         if a.style in ('Combined Arsenal','Gadgeteer') and b.id in a.weapon_damaged_this_turn:
@@ -102,9 +104,10 @@ class Engine:
         self.current=a.id;a.turn+=1;self.expire(a,'start');ea.resolve_artillery(self,a);ex.resolve_thermal(self,a);a.reaction=True;a.style_used.clear();a.attacked_targets.clear();a.safe_move=0;a.moved=0;a.disengaged=False
         a.action_left=a.actions_per_turn;a.bonus_left=1;a.attacks_left=0;a.attack_weapon=None;a.move_left=max(0,a.speed-(10 if a.has('Suppressed') else 0))
         a.weapon_damaged_this_turn.clear()
-        if a.has('Frozen') or a.has('Restrained') or a.has('Webbed') or a.has('Immobilized') or a.has('Anchored') or a.has('Grabbed') or a.has('Pinned by Trident') or fa.is_turret_locked(a):a.move_left=0
-        if a.has('Pinned') or a.has('Burdened'):a.move_left//=2
-        if a.has('Tethered'):a.move_left=max(0,a.move_left-15)
+        if a.has('Frozen') or a.has('Restrained') or a.has('Webbed') or a.has('Immobilized') or a.has('Anchored') or a.has('Grabbed') or a.has('Pinned by Trident') or fa.is_turret_locked(a) or ef.is_firing_locked(a):a.move_left=0
+        if not ef.is_unstoppable(a):
+            if a.has('Pinned') or a.has('Burdened'):a.move_left//=2
+            if a.has('Tethered'):a.move_left=max(0,a.move_left-15)
         a.uses.pop('gadget_first',None);a.uses.pop('synergy_credit',None)
         a.took_damage=False
         if a.has('Slowed') or a.has('Disoriented'):a.bonus_left=0
@@ -115,6 +118,7 @@ class Engine:
         if a.name=='Droideka' and a.turn-a.uses.get('last_damage_turn',0)>=2 and a.shields<20:a.shields=min(20,a.shields+self.dice.roll(8))
         if a.active:gx.fire_contact(self,a,a.pos)
         if a.active:fa.begin_turn(self,a)
+        if a.active:ef.begin_turn(self,a)
         if a.active:ca.recurring_begin(self,a)
         if not a.active:
             if not a.dead and not a.stable and a.important:self.death_save(a)
@@ -160,6 +164,7 @@ class Engine:
         if a.active:
             te.end(self,a)
             fa.end_turn(self,a)
+            ef.end_turn(self,a)
             if not (a.surprised and self.round==1 and a.id in self.skipped):prog.end(self,a)
             ca.recurring_end(self,a)
         self.expire(a,'end');self.emit('turn_end',a);self.current=None
@@ -175,10 +180,10 @@ class Engine:
         self.emit('spend',a,timing=timing)
     def open_attack(self,a,w):
         if a.attacks_left:raise IllegalAction('finish existing Attack action')
-        self.spend(a,'action');a.attacks_left=w.attacks if w.attacks is not None else a.attacks;a.attack_weapon=w.name
+        self.spend(a,'action');a.attacks_left=(w.attacks if w.attacks is not None else a.attacks)+int(bool(a.uses.get('summary_exec_active')));a.attack_weapon=w.name
     def dash(self,a,timing='action'):
-        if a.uses.get('locked_down'):raise IllegalAction('Lockdown prevents Dash')
-        self.spend(a,timing);a.move_left+=0 if a.has('Frozen') or a.has('Steady Aim') or a.has('Anchored') or a.has('Immobilized') else max(0,a.speed-(10 if a.has('Suppressed') else 0))
+        if a.uses.get('locked_down') or a.uses.get('concussed_no_dash'):raise IllegalAction('Cannot Dash')
+        self.spend(a,timing);a.move_left+=0 if a.has('Frozen') or a.has('Steady Aim') or a.has('Anchored') or a.has('Immobilized') or ef.is_firing_locked(a) else max(0,a.speed-(10 if a.has('Suppressed') and not ef.is_unstoppable(a) else 0))
     def disengage(self,a,timing='action'):self.spend(a,timing);a.disengaged=True
     def stand(self,a):
         self.require_turn(a)
@@ -207,7 +212,8 @@ class Engine:
                 if forced:break
                 raise IllegalAction('occupied')
             cost=options[q];old=a.pos
-            if not forced and fa.is_in_suppression_zone(self,a):cost*=2
+            if not forced and ef.is_unstoppable(a) and q[:2] in self.board.rough:cost=5+abs(q[2]-self.board.ground(a.pos[0],a.pos[1]))
+            if not forced and fa.is_in_suppression_zone(self,a) and not ef.is_unstoppable(a):cost*=2
             if not forced and a.has('Frightened'):
                 f=self.actors.get(a.effects['Frightened'].source)
                 if f and self.board.visible(a.pos,f.pos) and distance(q,f.pos)<distance(a.pos,f.pos):raise IllegalAction('frightened movement')
@@ -216,18 +222,20 @@ class Engine:
             safe=forced or a.disengaged or a.safe_move>=5 or (a.subclass in prog.INQUISITORS and a.level>=14)
             if not safe:
                 fa.overwatch_trigger(self,a,old,q)
+                ef.suppressive_fire_trigger(self,a,old,q)
                 for b in self.enemies(a):
                     w=b.melee
                     if not w or not self.can_react(b):continue
                     if distance(b.pos,old)<=w.normal<distance(b.pos,q) and self.board.visible(b.pos,old):
                         try:
-                            result=self.attack(b,a,w,mode='reaction')
+                            result=self.attack(b,a,w,mode='reaction',damage_scale=ef.opportunity_attack_scale(a))
                             if result.hit and 'interception-matrix' in w.mods:a.move_left=max(0,a.move_left-10)
                         except IllegalAction:pass
             if not a.active or (not forced and a.move_left<cost):break
             if not forced:a.move_left-=cost;a.moved+=5;a.safe_move=max(0,a.safe_move-5)
             a.pos=q
             fa.follow_grab(self,a)
+            ef.gravitic_mine_trigger(self,a)
             gx.fire_contact(self,a,q,old)
             for rider in veh.occupants(self,a):
                 rider.pos=q
@@ -321,7 +329,7 @@ class Engine:
         if old>0 and b.hp==0:
             b.downed_count+=1;b.death_success=b.death_failure=0;b.stable=nonlethal;b.dead=not b.important and not nonlethal
             b.recovery_due=600 if nonlethal else None;self.cancel_charge(b,'unconscious');self.emit('downed',b)
-            if b.dead:ea.leader_down(self,b);ea.remove_shield_grants(self,b);fa.release_grab(self,b,'holder died')
+            if b.dead:ea.leader_down(self,b);ea.remove_shield_grants(self,b);fa.release_grab(self,b,'holder died');ef.on_ally_death(self,b)
             if 'Vehicle' in b.traits:veh.wreck(self,b,max(0,amount-old),source)
         elif old==0 and amount>0:
             b.stable=False;b.death_failure+=1
@@ -392,6 +400,7 @@ class Engine:
             if w.name in a.uses:a.uses[w.name]-=1
             if 'Loading' in w.tags:a.unloaded.add(w.name)
         b=fa.rapid_response_intercept(self,a,b,w)
+        b=ef.battle_master_intercept(self,a,b,w)
         if b.pos!=p and self.positions(a,b,w,True):p=b.pos
         result=self.resolve_attack(a,b,w,p,adv,dis,nonlethal,damage_scale)
         if a.subclass in prog.CONSULARS and a.level>=5 and self.current==a.id and not a.uses.get('synergy_cast'):a.uses['synergy_credit']=1
@@ -434,6 +443,7 @@ class Engine:
         first_target=b.id not in a.attacked_targets
         talent_bonus,talent_adv,talent_dis=te.before_attack(self,a,b,w,first_target);bonus+=talent_bonus;adv|=talent_adv;dis|=talent_dis
         fa_bonus,fa_adv,fa_dis=fa.attack_modifiers(self,a,b,w);bonus+=fa_bonus;adv|=fa_adv;dis|=fa_dis
+        ef_bonus,ef_adv,ef_dis=ef.attack_modifiers(self,a,b,w);bonus+=ef_bonus;adv|=ef_adv;dis|=ef_dis
         if a.subclass in ('Gunslinger','Scoundrel') and a.level>=6 and first_target and self.initiative_scores.get(b.id,0)>self.initiative_scores.get(a.id,0) and not a.uses.get('shot_first:'+b.id):adv=True;a.uses['shot_first:'+b.id]=1
         if a.subclass in ('Operative','Sniper') and a.level>=14 and b.id not in self.acted_this_round:adv=True
         if any(x.active and x.team==a.team and b.has('Holo-Targeting:'+x.id) for x in self.actors.values()):bonus+=2
@@ -518,6 +528,7 @@ class Engine:
         if self.beast_enraged(a):damage+=2
         if 'Dirty Fighter' in a.traits and any(k in NEGATIVE_CONDITIONS for k in b.effects):damage+=2
         damage+=fa.extra_damage_bonus(self,a,b,NEGATIVE_CONDITIONS)
+        damage+=ef.extra_damage(self,a,b,w)
         if b.has('Dread Mark:'+a.id) and 'dread_mark' not in a.style_used:damage+=Damage(1,6).roll(self.dice,crit);a.style_used.add('dread_mark')
         if 'heavy-payload' in w.mods and 'Vehicle' in b.traits:damage+=Damage(1,8).roll(self.dice,crit)
         damage=int(damage*damage_scale)
@@ -525,6 +536,7 @@ class Engine:
             ion=Damage(1,6).roll(self.dice,crit);damage+=ion if 'Droid' in b.traits else min(ion,max(0,b.shields-damage))
         if 'shield-dispersal' in w.mods and 0<b.shields<damage:damage+=min(damage-b.shields,b.shields)
         was_active=b.active;prev_shields=b.shields;prev_temp=b.temp_hp
+        damage=ef.directional_barrier_absorb(self,a,b,w,damage)
         dealt=self.hurt(b,forcex.absorb(self,b,w,damage),a,nonlethal=nonlethal)
         if (dealt>0 or b.shields<prev_shields or b.temp_hp<prev_temp) and self.current==a.id:a.weapon_damaged_this_turn.add(b.id)
         if a.subclass in ('Commando','Vanguard') and a.level>=14 and b.active:self.effect(b,'Holo-Targeting:'+a.id,a,1,'start',a)
@@ -532,7 +544,8 @@ class Engine:
         if nonlethal and not b.active and 'containment-emitter' in w.mods:b.recovery_due=1200
         te.after_hit(self,a,b,w,crit)
         fa.on_weapon_hit(self,a,b,w,crit)
-        if was_active and not b.active:te.on_kill(self,a,b)
+        ef.on_weapon_hit(self,a,b,w)
+        if was_active and not b.active:te.on_kill(self,a,b);ef.on_kill(self,a,b)
         if a.name=='Sith Assassin' and (crit or (was_active and not b.active)):ea.cull(self,a,b,damage)
         if damage>0 and b.present:ca.detonate(self,b)
         if not nonlethal:
@@ -570,6 +583,7 @@ class Engine:
             bonus=4 if focus>90 else 2 if focus>70 else 0
             if self.save(b,'dex',total,bonus):self.emit('deflect',b,attacker=a.id);return True
         if blaster:
+            if ef.saber_deflection(self,a,b,w,total):return True
             if b.has('Agile Ward') or b.has('Defensive Ward') or b.has('Saber Ward') or (b.subclass=='Sage' and b.resources.get('Balance',50)<15):
                 if self.save(b,'dex',total):self.emit('deflect',b,attacker=a.id);return True
             modifier={'Imperial Inquisitor':8,'Jedi Knight':8,'Sith Assassin':9}.get(b.name)
@@ -588,7 +602,9 @@ class Engine:
         return False
     def damage_terrain(self,a,t,amount,w=None,*,explosive=False,already_doubled=False,multiplier=1):
         change=t.damage(amount,explosive=explosive or bool(w and w.explosive),already_doubled=already_doubled,multiplier=multiplier*(w.terrain_multiplier if w else 1),flat=5 if w and a.style=='Siege Gunner' else 0)
-        if change:self.emit('terrain_changed',a,terrain=t.id,state=t.state);self.metrics['terrain_stages']+=change
+        if change:
+            self.emit('terrain_changed',a,terrain=t.id,state=t.state);self.metrics['terrain_stages']+=change
+            if t.state==2:ef.on_terrain_destroyed(self,a,t)
         return change
     def area(self,a,center,radius,damage,dc,stat,range_,timing='action',half=True,explosive=False,already_doubled=False,uses=None,name='Area',push=0,minimum=0,loading=False,stationary=False,shape='circle'):
         if shape not in ('circle','cone','line'):raise IllegalAction('unknown area shape')
@@ -636,7 +652,7 @@ class Engine:
         if 'Loading' in w.tags:a.unloaded.add(w.name)
         return self.damage_terrain(a,t,w.damage.roll(self.dice),w)
     def push(self,b,center,feet):
-        if fa.is_turret_locked(b):return
+        if fa.is_turret_locked(b) or ef.is_heavy_mount_immune(b):return
         dx=b.pos[0]-center[0];dy=b.pos[1]-center[1]
         if 'inertial-dampeners' in b.gear:feet=max(0,feet-10)
         if dx==dy==0 or b.mounted_on or b.has('Anchored') or (b.subclass in prog.INQUISITORS and b.level>=14):return

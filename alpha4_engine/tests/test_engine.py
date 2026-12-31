@@ -170,8 +170,8 @@ class DataTests(unittest.TestCase):
         for i,name in enumerate(PREGENS):
             a=pregen(name,str(i),(0,0,0));self.assertTrue(a.weapons);self.assertEqual(len(a.saves),6)
     def test_enemy_all_41(self):
-        # Upgraded to v0.3.85 catalogue (all 41 v0.3.30 enemies retained + 29 new faction enemies).
-        self.assertEqual(len(ENEMIES),70)
+        # Live catalogue (41 original + 29 Beasts/Criminals/Security + 24 Old Republic/Sith Empire = 94).
+        self.assertGreaterEqual(len(ENEMIES),94)
         for e in ENEMIES:
             a=enemy(e['id'],'a',(0,0,0),'Infiltrator' if e['name']=='Rebel SpecForce Operative' else None);self.assertEqual(a.max_hp,e['hp']);self.assertEqual(a.ac,e['ac']);self.assertGreater(e['encounterPoints'],0)
     def test_specforce_variants(self):

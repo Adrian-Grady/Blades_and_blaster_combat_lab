@@ -88,6 +88,32 @@ ROLES: dict[str, str] = {
     "security-marshal": "commander",
     "sith-assassin": "elite",
     "jedi-knight-enemy": "elite",
+    # Sith Empire (v0.3.86+)
+    "sith-trooper": "infantry",
+    "sith-interdictor": "support",
+    "sith-commissar": "commander",
+    "sith-shock-trooper": "elite",
+    "sith-acolyte": "specialist",
+    "sith-apprentice": "specialist",
+    "sith-marauder": "elite",
+    "sith-juggernaut": "heavy",
+    "sith-inquisitor": "elite",
+    "sith-warcaster": "elite",
+    "sith-lord": "commander",
+    # Old Republic (v0.3.86+)
+    "republic-trooper": "infantry",
+    "republic-suppressor": "heavy",
+    "republic-trapper": "specialist",
+    "republic-concussion-trooper": "specialist",
+    "republic-combat-engineer": "support",
+    "republic-fire-controller": "commander",
+    "republic-repeater-team": "heavy",
+    "republic-sonic-gunner": "heavy",
+    "republic-fragmentation-team": "heavy",
+    "republic-siege-walker": "vehicle",
+    "republic-jedi-padawan": "specialist",
+    "republic-jedi-consular": "support",
+    "republic-jedi-battle-master": "elite",
 }
 
 DEFAULT_PROFILE = {"mixed_size": 0.4, "infantry_share": 0.35, "command_support": 2}
