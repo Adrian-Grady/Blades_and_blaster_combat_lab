@@ -187,6 +187,14 @@ def run_day_route(
         rest_applied = "none"
         if stage.source == "rest":
             statuses = {_apply_rest_safe(a, stage.rest_kind, rest_dice) for a in pcs}
+            for c in companions:
+                if not c.dead:
+                    owner_had_sup = stage.rest_kind == "long" and any(a.id == c.owner and not a.dead for a in pcs)
+                    if owner_had_sup and "long" in statuses:
+                        c.hp = c.max_hp
+                        c.exhaustion = max(0, c.exhaustion - 2)
+                    else:
+                        rest(c, "short", rest_dice)
             rest_applied = stage.rest_kind if stage.rest_kind in statuses else next(iter(statuses))
             res_snap = _snapshot_resources(pcs)
             hp_max = sum(a.max_hp for a in pcs)

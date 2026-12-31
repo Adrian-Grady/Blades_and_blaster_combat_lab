@@ -105,7 +105,7 @@ def cleanup(e,a):
     for b in e.actors.values():
         for key,eff in list(b.effects.items()):
             if eff.source!=a.id:continue
-            if key=='Concentration duration' or key==name or key.startswith(name+':') or (name=='Force Crush' and key=='Force Crush pending') or (name in ('Force Stasis','Force Suspend') and key=='Stunned') or (name in ('Force Choke','Warp Flesh') and key=='Restrained') or (name=='Deceive Senses' and key==b.uses.get('deceive_effect')):b.effects.pop(key,None)
+            if key=='Concentration duration' or key==name or key.startswith(name+':') or (name=='Force Crush' and key=='Force Crush pending') or (name in ('Force Stasis','Force Suspend') and key=='Stunned') or (name in ('Force Choke','Warp Flesh') and key=='Restrained') or (name=='Dominate Will' and key=='Incapacitated') or (name=='Viral Madness' and key==b.uses.get('viral_cond','Disoriented')) or (name=='Deceive Senses' and key==b.uses.get('deceive_effect')):b.effects.pop(key,None)
         if name in b.recurring and b.recurring[name][0]==a.id:b.recurring.pop(name,None)
 
 def aura(e,a,name,rng):return any(x.active and x.team==a.team and x.concentrating==name and x.has(name) and distance(a.pos,x.pos)<=rng for x in e.actors.values() if x.id!=a.id)
