@@ -284,7 +284,7 @@ class Engine:
         return ok
     def cancel_charge(self,a,why,log=True):
         if a.concentrating is not None and log:self.emit('concentration_broken',a,reason=why)
-        forcex.cleanup(self,a);a.charge=None;a.concentrating=None
+        forcex.cleanup(self,a);ef.cleanup_concentration(self,a);a.charge=None;a.concentrating=None
     def concentration(self,a,name):self.cancel_charge(a,'replacement');a.concentrating=name
     def start_charge(self,a,target,w,name,uses=1,movement_breaks=True):
         if uses is not None and a.uses.get(name,uses)<=0:raise IllegalAction('charge spent')
@@ -377,9 +377,10 @@ class Engine:
         if cover<=w.ignore_cover or (a.style=='Close Quarters Shooter' and w.ranged and distance(a.pos,p)<=15):return 0
         return cover
     def weapon_legal(self,a,w):
-        return (not ((a.has('Jammed') or w.name in a.weapon_jams) and w.electronic and not ('Vibro' in w.name or 'Electro' in w.name)) and w.name not in a.unloaded and a.uses.get(w.name,1)>0)
+        return (ef.is_weapon_allowed(a,w) and not ((a.has('Jammed') or w.name in a.weapon_jams) and w.electronic and not ('Vibro' in w.name or 'Electro' in w.name)) and w.name not in a.unloaded and a.uses.get(w.name,1)>0)
     def attack(self,a,b,w,mode='attack',consume=True,position=None,secondary=None,adv=False,dis=False,nonlethal=False,damage_scale=1):
         if w.spread:raise IllegalAction('use Spread Shot command')
+        if not ef.is_weapon_allowed(a,w):raise IllegalAction('weapon requires deployment and no prior movement')
         if not a.active or a.has('Stunned') or b.dead or (a.pilot_id and not veh.operational(self,a)):raise IllegalAction('inactive combatant')
         if nonlethal and w.ranged and not ('Stun Rounds' in w.tags or (a.subclass in ('Powertech','Mercenary') and a.level>=6 and 'blaster' in w.name.lower())):raise IllegalAction('nonlethal ranged unavailable')
         if consume and not self.weapon_legal(a,w):raise IllegalAction('weapon unavailable')

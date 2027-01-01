@@ -63,6 +63,51 @@ class TestSithEmpire(unittest.TestCase):
         eng.hurt(inter, inter.hp)
         self.assertEqual(inter.uses["interdictor_barrier"], 0)
 
+    def test_interdictor_barrier_ignores_attacks_from_behind(self):
+        b = Board(60, 60)
+        inter = enemy("sith-interdictor", "e1", (30, 10, 0))
+        inter.faced = (-1, 0)  # facing west
+        front_atk = make_pc("p1", (10, 10, 0))
+        rear_atk = make_pc("p2", (50, 10, 0))
+        eng = Engine(b, [inter, front_atk, rear_atk], Dice(1))
+        eng.begin(inter)
+        ef.sith_interdictor_barrier(eng, inter, front_atk.pos)
+        # Rear attack bypasses directional barrier completely
+        self.assertEqual(ef.directional_barrier_absorb(eng, rear_atk, inter, rear_atk.weapons[0], 15), 15)
+        self.assertEqual(inter.uses["interdictor_barrier"], 30)
+        # Front attack is intercepted
+        self.assertEqual(ef.directional_barrier_absorb(eng, front_atk, inter, front_atk.weapons[0], 15), 0)
+        self.assertEqual(inter.uses["interdictor_barrier"], 15)
+
+    def test_force_storm_requires_concentration_until_next_turn(self):
+        b = Board(60, 60)
+        wc = enemy("sith-warcaster", "w1", (10, 10, 0))
+        pc = make_pc("p1", (25, 10, 0), hp=60)
+        eng = Engine(b, [wc, pc], Dice(1, scripted=[5] * 8))
+        eng.round = 1
+        eng.begin(wc)
+        ef.sith_force_storm_cast(eng, wc, pc.pos)
+        self.assertEqual(pc.hp, 60)  # NO immediate damage on cast
+        self.assertEqual(wc.concentrating, "Sith Force Storm")
+        # Maintaining concentration until next turn detonates 6d10
+        eng.end(wc)
+        eng.round = 2
+        eng.begin(wc)
+        self.assertLess(pc.hp, 60)
+        self.assertIsNone(wc.concentrating)
+
+        # Breaking concentration cancels detonation with zero damage
+        pc2 = make_pc("p2", (25, 15, 0), hp=60)
+        eng2 = Engine(b, [wc, pc2], Dice(1))
+        eng2.begin(wc)
+        wc.resources["FP"] = 8
+        wc.action_left = 1
+        ef.sith_force_storm_cast(eng2, wc, pc2.pos)
+        eng2.cancel_charge(wc, "damage")
+        eng2.round = 3
+        eng2.begin(wc)
+        self.assertEqual(pc2.hp, 60)
+
     def test_apprentice_ambition_and_warcaster_feed_on_suffering(self):
         b = Board(60, 60)
         lord = enemy("sith-lord", "l1", (10, 10, 0))
@@ -158,6 +203,79 @@ class TestOldRepublic(unittest.TestCase):
         frag.uses["rep_deployed"] = 1
         eng.push(frag, (0, 10, 0), 15)
         self.assertEqual(frag.pos, (15, 10, 0))
+
+    def test_suppressive_fire_triggers_attack_and_spends_single_reaction(self):
+        b = Board(60, 60)
+        trp = enemy("republic-trooper", "r1", (10, 10, 0))
+        sup = enemy("republic-suppressor", "s1", (10, 15, 0))
+        pc = make_pc("p1", (25, 10, 0), hp=80, ac=10)
+        eng = Engine(b, [trp, sup, pc], Dice(1, scripted=[18, 4, 18, 4]))
+        eng.begin(trp)
+        ef.rep_suppressive_fire(eng, trp, pc.pos)
+        eng.end(trp)
+        eng.begin(sup)
+        ef.rep_suppressive_fire(eng, sup, pc.pos)
+        eng.end(sup)
+        # Enemy moves out of suppression zone: BOTH fire, Trooper spends 1 reaction
+        eng.begin(pc)
+        ef.suppressive_fire_trigger(eng, pc, (25, 10, 0), (45, 10, 0))
+        self.assertLess(pc.hp, 80)
+        self.assertFalse(trp.reaction)
+        self.assertFalse(sup.reaction)
+        # Suppressor still has 1 extra specialized reaction left
+        self.assertEqual(sup.uses.get("suppress_reactions"), 1)
+
+    def test_fragmentation_cannon_requires_deployed_and_unmoved(self):
+        b = Board(60, 60)
+        frag = enemy("republic-fragmentation-team", "f1", (10, 10, 0))
+        pc = make_pc("p1", (30, 10, 0), hp=60, ac=10)
+        cannon = next(w for w in frag.weapons if w.name == "Fragmentation Cannon")
+        eng = Engine(b, [frag, pc], Dice(1, scripted=[18, 4, 4, 4]))
+        eng.begin(frag)
+        self.assertFalse(eng.weapon_legal(frag, cannon))
+        with self.assertRaises(IllegalAction):
+            eng.attack(frag, pc, cannon, mode="free")
+        ef.rep_toggle_deployed(eng, frag)
+        self.assertTrue(eng.weapon_legal(frag, cannon))
+        frag.moved = 5
+        self.assertFalse(eng.weapon_legal(frag, cannon))
+
+    def test_cone_weapons_blocked_by_solid_wall(self):
+        wall = Terrain("w1", frozenset({(20, 10)}), 50, 4, True, True, height=10)
+        b = Board(60, 60, [wall])
+        rep = enemy("republic-repeater-team", "r1", (10, 10, 0))
+        behind = make_pc("p1", (30, 10, 0), hp=60)
+        clear = make_pc("p2", (20, 15, 0), hp=60)
+        eng = Engine(b, [rep, behind, clear], Dice(1, scripted=[4, 4, 4, 4, 2, 2]))
+        eng.begin(rep)
+        ef.rep_cone_weapon(eng, rep, (30, 10, 0), "Repeating Blaster", 60, 14, "dex", Damage(4, 6))
+        self.assertEqual(behind.hp, 60)  # blocked by opaque solid wall
+        self.assertLess(clear.hp, 60)  # unblocked target hit
+
+    def test_ai_uses_breaching_charge_and_suppressive_fire(self):
+        # Sith Trooper adjacent to destructible obstacle uses Breaching Charge
+        crate = Terrain("c1", frozenset({(15, 10)}), 20, 2, False, True)
+        b = Board(60, 60, [crate])
+        trp = enemy("sith-trooper", "t1", (10, 10, 0))
+        pc = make_pc("p1", (35, 10, 0), hp=60)
+        from bblab.policy import Policy
+        eng = Engine(b, [trp, pc], Dice(1), trace=True)
+        eng.round = 1
+        eng.begin(trp)
+        Policy("competent").turn(eng, trp)
+        self.assertEqual(trp.uses.get("sith_breach"), 1)
+        self.assertTrue(any(ev.kind == "ability" and ev.data.get("name") == "Breaching Charge" for ev in eng.events))
+
+        # Republic Trooper establishes Suppressive Fire zone
+        b2 = Board(60, 60)
+        rt = enemy("republic-trooper", "r1", (10, 10, 0))
+        pc2 = make_pc("p2", (40, 10, 0), hp=60)
+        eng2 = Engine(b2, [rt, pc2], Dice(1), trace=True)
+        eng2.round = 1
+        eng2.begin(rt)
+        Policy("competent").turn(eng2, rt)
+        self.assertIsNotNone(rt.uses.get("suppress_zone"))
+        self.assertTrue(any(ev.kind == "ability" and ev.data.get("name") == "Suppressive Fire" for ev in eng2.events))
 
     def test_generator_and_simulation_smoke_both_new_factions(self):
         self.assertIn("Old Republic", GENERATOR_FACTIONS)

@@ -39,6 +39,10 @@ def pre_turn(policy,e,a):
             dest=min(paths,key=lambda p:distance(p,near.pos))
             if dest!=a.pos:attempt(fa.rro_tactical_advance,e,a,paths[dest])
     # Sith Empire & Old Republic bonus pre-turn actions
+    if a.name=='Sith Trooper' and a.action_left and not a.uses.get('sith_breach'):
+        for t in e.board.terrain:
+            if t.state<2 and t.threshold is not None and any(distance(a.pos,(cx,cy,t.base_z))<=5 for cx,cy in t.cells):
+                if attempt(ef.sith_trooper_breaching_charge,e,a,t):break
     if a.name in ('Sith Acolyte','Sith Apprentice','Jedi Padawan','Jedi Battle Master') and a.bonus_left and distance(a.pos,near.pos)>a.move_left+5:attempt(ef.sith_force_leap,e,a)
     if a.name=='Sith Inquisitor' and a.bonus_left:
         if a.concentrating=='Sith Force Choke':attempt(ef.sith_choke_bonus,e,a)
@@ -101,6 +105,10 @@ def action(policy,e,a,best):
     if a.name=='Suppressor' and not a.uses.get('suppression_point') and sum(distance(x.pos,near.pos)<=15 for x in enemies)>=2 and attempt(fa.suppressor_zone,e,a,near.pos):return True
     if a.name=='Security Enforcer Droid' and distance(a.pos,near.pos)<=10 and not a.uses.get('grab_target') and near.size not in ('Large','Huge','Gargantuan') and attempt(fa.grab_target,e,a,near,'enforcer_droid'):return True
     # Sith Empire & Old Republic signature actions
+    if a.name=='Sith Trooper' and not a.uses.get('sith_breach'):
+        for t in e.board.terrain:
+            if t.state<2 and t.threshold is not None and any(distance(a.pos,(cx,cy,t.base_z))<=5 for cx,cy in t.cells):
+                if attempt(ef.sith_trooper_breaching_charge,e,a,t):return True
     if a.name=='Sith Interdictor' and not a.uses.get('barrier_deployed') and attempt(ef.sith_interdictor_barrier,e,a):return True
     if a.name=='Sith Commissar' and not a.uses.get('summary_exec_used'):
         for x in e.allies(a):
@@ -116,6 +124,10 @@ def action(policy,e,a,best):
             for x in e.allies(a):
                 if x.active and 'Sith Empire' in x.traits and distance(a.pos,x.pos)<=30 and attempt(ef.sith_lord_sacrifice,e,a,x):return True
         if not a.uses.get('dark_bm') and len([x for x in e.allies(a) if x.active and 'Sith Empire' in x.traits and distance(a.pos,x.pos)<=30])>=2 and attempt(ef.sith_dark_battle_meditation,e,a):return True
+    if a.name in ('Republic Trooper','Republic Suppressor') and not a.uses.get('suppress_zone') and distance(a.pos,near.pos)<=150 and e.visible(a,near.pos):
+        rad=15 if a.name=='Republic Suppressor' else 10
+        if not any(x.active and x.team==a.team and distance(x.pos,near.pos)<=rad for x in e.actors.values()) and attempt(ef.rep_suppressive_fire,e,a,near.pos):return True
+    if a.name=='Republic Fragmentation Team' and not a.uses.get('rep_deployed') and distance(a.pos,near.pos)<=60 and e.visible(a,near.pos) and attempt(ef.rep_toggle_deployed,e,a):return True
     if a.name=='Republic Trapper' and not near.has('Restrained') and distance(a.pos,near.pos)<=60 and attempt(ef.rep_electro_net,e,a,near):return True
     if a.name=='Republic Concussion Trooper' and sum(distance(near.pos,x.pos)<=10 for x in enemies)>=2 and attempt(ef.rep_concussive_rounds,e,a,near.pos):return True
     if a.name=='Republic Fire Controller' and not any(k.startswith('DesignatedSave:') for k in near.effects) and attempt(ef.rep_target_designation,e,a,near):return True

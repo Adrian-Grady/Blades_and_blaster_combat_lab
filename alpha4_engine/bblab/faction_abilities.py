@@ -515,7 +515,7 @@ def rancor_sweeping_strike(e, a, point):
     for b in list(e.actors.values()):
         if b.id == a.id or not b.active or b.team == a.team:
             continue
-        if directional_intersects(a.pos, point, b.pos, 15, "cone", b.size):
+        if directional_intersects(a.pos, point, b.pos, 15, "cone", b.size) and e.board.visible(a.pos, b.pos):
             if not e.save(b, "str", 16):
                 e.hurt(b, Damage(3, 6, 6).roll(e.dice), a, kind="melee")
                 if b.active:
@@ -555,7 +555,7 @@ def torch_incinerate(e, a, point):
     for b in list(e.actors.values()):
         if b.id == a.id or not b.active:
             continue
-        if directional_intersects(a.pos, point, b.pos, 20, "cone", b.size):
+        if directional_intersects(a.pos, point, b.pos, 20, "cone", b.size) and e.board.visible(a.pos, b.pos):
             ok = e.save(b, "dex", 14, e.board.cover(a.pos, b.pos))
             e.hurt(b, dmg // 2 if ok else dmg, a, kind="fire")
             if not ok and b.active:

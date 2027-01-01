@@ -10,6 +10,7 @@ and Saber Deflection / Protective Interception reactions.
 from __future__ import annotations
 
 from .board import Terrain, distance
+from .faction_abilities import in_front_arc
 from .geometry import circle_intersects, directional_intersects
 from .model import Damage, IllegalAction, Weapon
 
@@ -48,6 +49,41 @@ def is_firing_locked(actor) -> bool:
     )
 
 
+def is_weapon_allowed(actor, weapon) -> bool:
+    """Enforce Deployed Weapon / Firing Position rules for Fragmentation Cannon."""
+    if actor.name == "Republic Fragmentation Team" and weapon.name == "Fragmentation Cannon":
+        return bool(actor.uses.get("rep_deployed")) and actor.moved == 0
+    return True
+
+
+def _orient_toward(actor, target_pos) -> None:
+    dx = target_pos[0] - actor.pos[0]
+    dy = target_pos[1] - actor.pos[1]
+    if dx == 0 and dy == 0:
+        return
+    if abs(dx) >= abs(dy):
+        actor.faced = (1, 0) if dx > 0 else (-1, 0)
+    else:
+        actor.faced = (0, 1) if dy > 0 else (0, -1)
+
+
+def cleanup_concentration(e, a) -> None:
+    """Clear era-faction Concentration effects when concentration ends or breaks."""
+    name = a.concentrating
+    if name == "Sith Force Storm":
+        a.uses.pop("sith_force_storm", None)
+    elif name == "Sith Force Choke":
+        for b in e.actors.values():
+            if b.uses.get("sith_choked_by", (None,))[0] == a.id:
+                b.uses.pop("sith_choked_by", None)
+                b.effects.pop("Restrained", None)
+    elif name == "Force Anchor":
+        for b in e.actors.values():
+            if b.uses.get("force_anchor_by", (None,))[0] == a.id:
+                b.uses.pop("force_anchor_by", None)
+                b.effects.pop("Force Anchored", None)
+
+
 def init_actor(actor) -> None:
     """Initialize encounter-scoped resources for newly spawned Old Republic / Sith Empire units."""
     if actor.name == "Sith Warcaster":
@@ -61,6 +97,26 @@ def init_actor(actor) -> None:
 def begin_turn(e, a) -> None:
     # Detonate pending Sith Trooper Breaching Charges belonging to this actor
     resolve_breaching_charges(e, a.id)
+
+    # Resolve Sith Warcaster Force Storm if Concentration was maintained until next turn
+    if a.active and a.uses.get("sith_force_storm"):
+        point, due_turn = a.uses["sith_force_storm"]
+        if a.turn >= due_turn:
+            a.uses.pop("sith_force_storm", None)
+            if a.concentrating == "Sith Force Storm":
+                e.cancel_charge(a, "release", log=False)
+                dmg = Damage(6, 10).roll(e.dice)
+                for b in list(e.actors.values()):
+                    if b.active and circle_intersects(point, b.pos, 15, b.size):
+                        ok = e.save(b, "dex", 16, e.board.cover(point, b.pos))
+                        e.hurt(b, dmg // 2 if ok else dmg, a, kind="force")
+                e.emit("ability", a, name="Force Storm Detonate", point=point)
+
+    # Reorient Sith Interdictor's directional barrier toward nearest visible enemy at turn start
+    if a.active and a.name == "Sith Interdictor" and a.uses.get("interdictor_barrier", 0) > 0:
+        enemies = e.enemies(a)
+        if enemies:
+            _orient_toward(a, min(enemies, key=lambda b: distance(a.pos, b.pos)).pos)
 
     # Clear Fire Discipline from previous turn
     a.uses.pop("fire_discipline", None)
@@ -290,12 +346,17 @@ def opportunity_attack_scale(target) -> float:
 
 
 def directional_barrier_absorb(e, attacker, target, w, damage: int) -> int:
-    """Sith Interdictor Directional Shield Projector (30 HP moving barrier, blocks projectiles)."""
+    """Sith Interdictor Directional Shield Projector (30 HP moving barrier, forward arc only)."""
     if damage <= 0 or not w.ranged or attacker.team == target.team:
         return damage
     for x in list(e.actors.values()):
         hp = x.uses.get("interdictor_barrier", 0)
         if not x.active or x.name != "Sith Interdictor" or x.team != target.team or hp <= 0:
+            continue
+        # Only intercept projectiles coming from the front of the shield toward the Interdictor/allies behind it.
+        if not in_front_arc(x.pos, x.faced, attacker.pos):
+            continue
+        if target.id != x.id and in_front_arc(x.pos, x.faced, target.pos):
             continue
         if distance(x.pos, target.pos) <= 10 and distance(attacker.pos, x.pos) <= distance(attacker.pos, target.pos):
             absorbed = min(hp, damage)
@@ -352,17 +413,20 @@ def suppressive_fire_trigger(e, mover, old_pos, new_pos) -> None:
             continue
         rad = 15 if x.name == "Republic Suppressor" else 10
         if distance(old_pos, pt) <= rad and distance(new_pos, pt) > rad:
-            extra_left = x.uses.get("suppress_reactions", 0)
-            if e.can_react(x):
-                e.react(x)
-            elif x.name == "Republic Suppressor" and extra_left > 0:
-                x.uses["suppress_reactions"] = extra_left - 1
-            else:
-                continue
             w = next((wp for wp in x.weapons if wp.ranged and e.weapon_legal(x, wp)), None)
-            if w and e.positions(x, mover, w, True):
+            if not w or not e.positions(x, mover, w, True):
+                continue
+            if e.can_react(x):
+                # mode="reaction" spends x.reaction atomically inside e.attack()
                 try:
                     e.attack(x, mover, w, mode="reaction")
+                    e.emit("ability", x, name="Suppressive Fire", target=mover.id)
+                except IllegalAction:
+                    pass
+            elif x.name == "Republic Suppressor" and x.uses.get("suppress_reactions", 0) > 0:
+                x.uses["suppress_reactions"] -= 1
+                try:
+                    e.attack(x, mover, w, mode="free")
                     e.emit("ability", x, name="Suppressive Fire", target=mover.id)
                 except IllegalAction:
                     pass
@@ -410,12 +474,18 @@ def sith_trooper_breaching_charge(e, a, terrain) -> None:
     e.emit("ability", a, name="Breaching Charge", point=pt)
 
 
-def sith_interdictor_barrier(e, a) -> None:
+def sith_interdictor_barrier(e, a, target_pos=None) -> None:
     if a.name != "Sith Interdictor" or a.uses.get("barrier_deployed"):
         raise IllegalAction("Directional Shield Projector unavailable")
     e.spend(a, "action")
     a.uses["barrier_deployed"] = 1
     a.uses["interdictor_barrier"] = 30
+    if target_pos is not None:
+        _orient_toward(a, target_pos)
+    else:
+        enemies = e.enemies(a)
+        if enemies:
+            _orient_toward(a, min(enemies, key=lambda b: distance(a.pos, b.pos)).pos)
     e.emit("ability", a, name="Directional Shield Projector")
 
 
@@ -485,7 +555,7 @@ def sith_force_scream(e, a, point) -> None:
     a.uses["sith_scream"] = a.uses.get("sith_scream", 2) - 1
     dmg = Damage(3, 8).roll(e.dice)
     for b in list(e.actors.values()):
-        if b.active and b.id != a.id and b.team != a.team and directional_intersects(a.pos, point, b.pos, 15, "cone", b.size):
+        if b.active and b.id != a.id and b.team != a.team and directional_intersects(a.pos, point, b.pos, 15, "cone", b.size) and e.board.visible(a.pos, b.pos):
             e.hurt(b, dmg, a, kind="force")
             if b.active and not e.save(b, "con", 14):
                 e.effect(b, "Frightened", b, 1, "end", a)
@@ -596,15 +666,14 @@ def sith_dark_battle_meditation(e, a) -> None:
 
 
 def sith_force_storm_cast(e, a, point) -> None:
-    if a.name != "Sith Warcaster" or a.resources.get("FP", 0) < 4 or distance(a.pos, point) > 60:
+    """Start concentrating on Force Storm; detonates at start of Warcaster's next turn."""
+    if a.name != "Sith Warcaster" or a.resources.get("FP", 0) < 4 or distance(a.pos, point) > 60 or not e.visible(a, point):
         raise IllegalAction("Force Storm unavailable")
     e.spend(a, "action")
     a.resources["FP"] -= 4
-    dmg = Damage(6, 10).roll(e.dice)
-    for b in list(e.actors.values()):
-        if b.active and circle_intersects(point, b.pos, 15, b.size):
-            ok = e.save(b, "dex", 16, e.board.cover(point, b.pos))
-            e.hurt(b, dmg // 2 if ok else dmg, a, kind="force")
+    e.concentration(a, "Sith Force Storm")
+    a.uses["sith_force_storm"] = (point, a.turn + 1)
+    e.emit("charge_started", a, name="Force Storm", point=point)
     e.emit("ability", a, name="Force Storm", point=point)
 
 
@@ -709,6 +778,21 @@ def rep_coordinate_suppression(e, a) -> None:
     e.emit("ability", a, name="Coordinate Suppression", count=len(spent))
 
 
+def rep_toggle_deployed(e, a) -> None:
+    """Deploy or pack up the Fragmentation Cannon (Action)."""
+    if a.name != "Republic Fragmentation Team":
+        raise IllegalAction("not Republic Fragmentation Team")
+    e.spend(a, "action")
+    deployed = not bool(a.uses.get("rep_deployed"))
+    a.uses["rep_deployed"] = int(deployed)
+    if deployed:
+        a.move_left = 0
+        enemies = e.enemies(a)
+        if enemies:
+            _orient_toward(a, min(enemies, key=lambda b: distance(a.pos, b.pos)).pos)
+    e.emit("ability", a, name="Deploy Fragmentation Cannon" if deployed else "Pack Fragmentation Cannon")
+
+
 def rep_cone_weapon(e, a, point, name: str, rng: int, dc: int, stat: str, dmg: Damage, prone: bool = False) -> None:
     if a.moved > 0:
         raise IllegalAction("Firing Position prohibits moving before firing")
@@ -720,7 +804,7 @@ def rep_cone_weapon(e, a, point, name: str, rng: int, dc: int, stat: str, dmg: D
     eff_dc = dc + 1
     rolled = dmg.roll(e.dice)
     for b in list(e.actors.values()):
-        if b.active and b.id != a.id and directional_intersects(a.pos, point, b.pos, rng, "cone", b.size):
+        if b.active and b.id != a.id and directional_intersects(a.pos, point, b.pos, rng, "cone", b.size) and e.board.visible(a.pos, b.pos):
             ok = e.save(b, stat, eff_dc - target_save_penalty(e, b))
             e.hurt(b, rolled // 2 if ok else rolled, a, kind="area")
             if prone and not ok and b.active:
@@ -749,7 +833,7 @@ def rep_telekinetic_sweep(e, a, point) -> None:
     a.uses["tk_sweep"] = a.uses.get("tk_sweep", 2) - 1
     dmg = Damage(3, 6).roll(e.dice)
     for b in list(e.actors.values()):
-        if b.active and b.id != a.id and directional_intersects(a.pos, point, b.pos, 20, "cone", b.size):
+        if b.active and b.id != a.id and directional_intersects(a.pos, point, b.pos, 20, "cone", b.size) and e.board.visible(a.pos, b.pos):
             ok = e.save(b, "str", 16)
             e.hurt(b, dmg // 2 if ok else dmg, a, kind="force")
             if not ok and b.active:

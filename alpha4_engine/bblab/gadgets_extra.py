@@ -60,7 +60,7 @@ def cast(e,a,name,point=None,target=None,*,undefined_range=None):
         for t in list(e.board.terrain):
             if any(distance(point,(x,y,t.base_z))<=5 for x,y in t.cells):e.damage_terrain(a,t,max(n,30),explosive=True)
         for b in list(e.actors.values()):
-            if b.active and b.id!=a.id and directional_intersects(a.pos,point,b.pos,20,'cone',b.size):
+            if b.active and b.id!=a.id and directional_intersects(a.pos,point,b.pos,20,'cone',b.size) and e.board.visible(a.pos,b.pos):
                 ok=e.save(b,'dex',dc(a)+e.gadget_dc_bonus(a,b),e.board.cover(point,b.pos))
                 e.hurt(b,n//2 if ok else n,a,kind='gadget')
         purge_interrupt(e,a);return
